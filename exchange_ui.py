@@ -99,8 +99,9 @@ def render_mentor_exchange():
         mode=st.radio('备课方式',['网页内生成','选择JSON文件','粘贴JSON内容'],horizontal=True,key='mentor_exchange_mode')
         raw=None
         if mode=='网页内生成':
-            if not config_status()['ready']:st.info('管理员配置在线模型后，即可在这里直接生成。')
-            if st.button('依据当前学情生成备课',key='mentor_generate_plan',type='primary',disabled=not config_status()['ready']):
+            state=config_status()
+            if not state['ready']:st.info('请先配置 DeepSeek，或导入已审核的备课文件。')
+            if st.button('依据当前学情生成备课',key='mentor_generate_plan',type='primary',disabled=not state['ready']):
                 if not reserve_request('teacher','mentor_plan'):st.warning('本小时备课额度已用完，请稍后再试。')
                 else:
                     from mentor_agent import generate_plan

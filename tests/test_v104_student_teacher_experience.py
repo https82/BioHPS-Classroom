@@ -117,11 +117,11 @@ def test_offline_tutor_is_useful_but_does_not_fake_an_llm():
 def test_api_connection_diagnostics_and_successful_mock(monkeypatch):
     monkeypatch.setattr(service,'read_config',lambda key,default='': {
         'BIOHPS_API_BASE':'https://api.deepseek.com/v1',
-        'BIOHPS_MODEL':'test-model','BIOHPS_API_KEY':'test-only-token'}[key])
+        'BIOHPS_MODEL':'deepseek-flash','BIOHPS_API_KEY':'test-only-token'}[key])
     assert service.config_status()['ready']
     class MockResponse:
         ok=True
-        def json(self):return {'choices':[{'message':{'content':'连接成功'}}],'model':'test-model'}
+        def json(self):return {'choices':[{'message':{'content':'连接成功'}}],'model':'deepseek-flash'}
     def mocked_post(url,**kwargs):
         assert url=='https://api.deepseek.com/v1/chat/completions'
         assert kwargs['headers']['Authorization']=='Bearer test-only-token'

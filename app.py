@@ -418,7 +418,7 @@ def student_ask(student,stage):
     configured=config_status()['ready']
     status_key=f'ai_last_status_{student}_{stage}'
     if not configured:
-        st.info('尚未设置在线AI，当前可使用课程资料学习。')
+        st.info('DeepSeek 暂未配置或配置无效，当前使用本地课程资料。')
     elif st.session_state.get(status_key):
         st.warning('上一次在线AI调用失败：'+st.session_state[status_key])
     else:
@@ -876,17 +876,17 @@ def teacher_prepare():
         from service import config_status
         state=config_status()
         if state['ready']:
-            st.success('在线AI已配置。可以在下方使用AI优化备课，也可回到学生端多轮提问。')
+            st.success('已配置 DeepSeek（'+state['model']+'）。可优化备课或在学生端多轮提问。')
         else:
-            st.info('本地尚未完成在线AI设置：'+ '、'.join(state['missing_labels']))
-            st.write('可以使用项目中的“配置AI_安全迁移.ps1”，从旧版已配置项目复制本地Secrets；或者按使用说明手动配置。密钥不会上传或显示在这里。')
+            st.info('请检查 DeepSeek 配置中的'+ '、'.join(state['missing_labels']))
+            st.write('请在 Streamlit Secrets 中填写 DeepSeek 密钥 BIOHPS_API_KEY。旧地址和模型名可移除以使用默认配置。')
         if st.button('发送一次安全的连接测试',key='test_teacher_ai_connection',disabled=not state['ready']):
             tested=call_ai([{'role':'user','content':'请只回复：连接成功'}])
             if tested.get('ok'):
                 st.success('模型回应：'+tested['text'][:80])
             else:
                 st.error('连接失败：'+tested.get('error','未知原因'))
-    with st.expander('使用在线模型进一步优化讲解与活动'):
+    with st.expander('使用 DeepSeek 进一步优化讲解与活动'):
         
         if st.button('让AI优化备课方案',key='ai_rewrite'):
             with st.spinner('正在整理备课建议…'):
