@@ -7,7 +7,6 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 import json
-import time
 
 import streamlit as st
 
@@ -118,6 +117,10 @@ h2{font-weight:750!important}
 
 ROOT=Path(__file__).resolve().parent
 st.markdown("<style>" + (ROOT/"dashboard_styles.css").read_text(encoding="utf-8") + "</style>", unsafe_allow_html=True)
+if st.session_state.get('bio_showcase'):
+    from inquiry.showcase import run as rehearsal
+    rehearsal()
+    st.stop()
 initialize()
 
 @st.cache_data(show_spinner=False)
@@ -193,18 +196,22 @@ def student_landing(student,stage):
     stories=story_attempts(student)
     labs=student_experiments(student)
     today=local_today()
-    started=st.session_state.setdefault(f'learning_started_{student}',time.time())
-    session_minutes=max(0,int((time.time()-started)//60))
-    data=weekly_activity(info['questions'],info['attempts'],labs,explored,stories,today)
+    from inquiry import records as reports_db, tasks
+    reports_db.initialize()
+    reports=reports_db.reports(student)
+    todo=tasks.queue(reports)
+    data=weekly_activity(info['questions'],info['attempts'],labs+tasks.learner_events(reports),explored,stories,today)
     name=DEMO_STUDENTS[student]['label']
-    a,b=st.columns([1.95,1],gap='medium')
+    a,b=st.columns([1.35,1],gap='medium')
     with a:
-        st.markdown(hero_html('🌱 探知 · BioHPS  /  '+stage+'生物',
-            '你好，'+name.replace('演示','')+'！今天学点什么？',
-            '初中七大学习主题与高中五本教材，课程、AI答疑、科学探究和练习自由切换。'),
+        st.markdown(hero_html('探知 · BioHPS  /  '+stage+'生物',
+            name.replace('演示','')+'，'+('先看看老师的追问' if todo and todo[0]['step']==3 else
+                                  '接着上次的探究' if todo and todo[0]['step']==1 else
+                                  '查看今天的任务' if todo else '今天想验证什么？'),
+            '先写下你的判断，再比较证据。老师可以针对你的解释提出新问题。'),
             unsafe_allow_html=True)
     with b:
-        st.markdown(month_calendar(today),unsafe_allow_html=True)
+        tasks.panel(student,stage,reports)
     # Put the most-used learning destinations ABOVE analytics and course history.
     student_quick_actions(student)
     st.markdown('<div class="db-stage-heading">📚 按学段浏览课程 <span>初中与高中均可自由学习</span></div>',unsafe_allow_html=True)
@@ -220,7 +227,7 @@ def student_landing(student,stage):
     st.markdown('<div class="db-topgap"></div>',unsafe_allow_html=True)
     stats=st.columns(4,gap='medium')
     for col,(label,value,subtitle,icon) in zip(stats,[
-            ('本次学习时间',f'{session_minutes} 分钟','本次浏览器会话的经过时间','◷'),
+            ('已交探究报告',sum('submitted' in r['data'] for r in reports),'初中和高中累计提交的报告份数','◷'),
             ('已完成练习',numbers['answered'],'你的实际作答次数','✓'),
             ('答题正确率',f"{numbers['accuracy']}%" if numbers['accuracy'] is not None else '—',
              '尚未完成练习时不显示分数','◉'),
@@ -258,6 +265,8 @@ def student_landing(student,stage):
         assign=[x for x in active_assignments() if x.get('stage')==stage]
         from collaboration_store import student_tasks
         assigned_tasks=[t for t in student_tasks(student) if len(t['answers'])<len(t['card']['question_ids'])]
+        if todo:
+            st.info(f'还有 {len(todo)} 项实验待办，可从首页上方打开。')
         if assigned_tasks:
             st.info(f'有{len(assigned_tasks)}项导师专题任务待完成。')
             st.button('进入导师任务  →',key='home_mentor_tasks_'+student,on_click=set_student_page,
@@ -268,13 +277,13 @@ def student_landing(student,stage):
                     f'<div class="db-course-desc">{esc(x["note"])}</div></div>',unsafe_allow_html=True)
             st.button('去完成练习  →',key=f'db_assigned_{student}',on_click=set_student_page,
                       args=('章节练习',),use_container_width=True)
-        elif not assigned_tasks:
-            st.markdown('<div class="db-empty">目前没有老师布置的任务。你可以自主选择知识点学习，'
+        elif not assigned_tasks and not todo:
+            st.markdown('<div class="db-empty">目前没有待完成的任务。你可以自主选择知识点学习，'
                         '完成练习后会生成自己的错题记录。</div>',unsafe_allow_html=True)
             st.button('开始章节练习  →',key=f'db_quiz_{student}',on_click=set_student_page,
                       args=('章节练习',),use_container_width=True)
         st.markdown('<div class="db-topgap"></div>',unsafe_allow_html=True)
-        unique_topics=len({r['topic'] for r in info['attempts']})
+        unique_topics=len({r['topic'] for r in info['attempts'] if r['stage']==stage})
         st.markdown('<div class="db-panel"><div class="db-panel-title">📚 学习足迹</div>'
             +progress_line('已经练过的知识点',unique_topics,len({q['topic'] for q in BANK.values() if q['grade']==stage}),
                            '统计的是题库知识点，不是整本教材掌握度')+'</div>',unsafe_allow_html=True)
@@ -292,6 +301,8 @@ def student_landing(student,stage):
     left,right=st.columns([1.8,1],gap='medium')
     with left: st.markdown(activity_html(data),unsafe_allow_html=True)
     with right: st.markdown(accuracy_html(numbers['accuracy']),unsafe_allow_html=True)
+    st.button('互动试讲　·　两份虚构作答与师生复核　→',key='open_trial',
+              on_click=st.session_state.update,args=({'bio_showcase':True},),width='stretch')
 
 
 def student_course(stage,student):
@@ -670,6 +681,8 @@ def teacher_dashboard():
         ('需要订正',n['wrong'],'当前累计错误作答','↺')]):
         with col: st.markdown(metric_html(label,value,sub,icon),unsafe_allow_html=True)
     st.button(f"实验教学　·　{data['inquiry_pending']} 份报告等待复核或评价　→",key="ix_hub",on_click=set_teacher_page,args=('实验教学',))
+    st.button('互动试讲　·　两人都选对了，该追问谁？　→',key='open_trial',
+              on_click=st.session_state.update,args=({'bio_showcase':True},),width='stretch')
     st.markdown('<div class="db-section-title">教学概览</div>',unsafe_allow_html=True)
     left,middle,right=st.columns([1.45,1.0,1],gap='medium')
     with left:

@@ -149,7 +149,15 @@ header[data-testid="stHeader"]{background:#f6f8fc!important}
  background:linear-gradient(110deg,#f2effd 0%,#f3f7fd 58%,#e8f5f7 100%)!important
 }
 .db-hero h1{color:#20364f!important}
-.db-hero p{color:#657b90!important}
+.db-hero p{color:#455e72!important}
+.task-lead{padding:16px 19px 15px;border:1px solid #c6e1da;border-radius:16px;margin-bottom:7px;background:linear-gradient(112deg,#f7fcf9,#edf7f6)}
+.task-lead .task-next{font-size:13px;font-weight:700;color:#136659;letter-spacing:.04em}
+.task-lead h2{font-size:20px!important;line-height:1.45!important;margin:6px 0 5px!important;padding:0!important}
+.task-lead p{line-height:1.62!important;font-size:14px!important;overflow-wrap:anywhere;color:#3c585e;margin:0!important;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:740px){
+ [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .task-lead):not(:has(.db-workspace-nav-marker)){flex-direction:column!important;gap:8px!important}
+ [data-testid="stColumn"]:has(.task-lead):not(:has(.db-logo)),[data-testid="stColumn"]:has(.db-hero){width:100%!important;min-width:100%!important}
+}
 .db-hero-watermark{color:#d2dff8!important}
 .db-hero-teacher .db-hero-watermark{color:#dcd4f5!important}
 .db-kicker{color:#387ca1!important}

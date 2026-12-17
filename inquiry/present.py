@@ -82,6 +82,12 @@ def transcript(r,teacher=False):
     yield '任务说明',d.get('instruction')
     yield '初始判断',d.get('prediction')
     yield '初始理由',d.get('reason')
+    if 'source_check' in d:
+        src=d['source_check']
+        yield '史料核对 · 记录 '+str(src['number']),src['cite']+'\n'+src['url']
+        yield src['question'], src['selected']
+        yield '史料辨析参考',src['reason']
+        yield '同伴复核',src['debate']
     if 'audit' in d:
         audit=d['audit']
         yield '待审主张',audit['claim']
@@ -104,6 +110,14 @@ def transcript(r,teacher=False):
     if teacher and d.get('suggestion'):
         a=d['suggestion']
         yield '模型建议（仅供复核）',str(a.get('model',''))+' · '+a['判读']+' · '+a['理由']
+        if '证据号' in a:
+            yield '核对原文',f'学生解释　{a["原句"]}\n记录 {a["证据号"]}　{a["证据原文"]}'
+    if teacher and d.get('draft_comparison'):
+        info=d['draft_comparison']
+        yield '教师试评 · 仅表示对两题的偏好',f'甲 · {info["甲"]["source"]}　乙 · {info["乙"]["source"]}\n{info["vote"]} · {info["reason"]}'
+    if d.get('prompt_trace'):
+        trace=d['prompt_trace']
+        yield '问题来源',trace['origin']+(' · 教师已改写' if trace['changed'] else '')+(' · 分组追问' if trace.get('group') else '')+' · 教师确认发布'
     yield '教师复核',d.get('decision')
     yield '教师追问',d.get('prompt')
     yield '迁移回答',d.get('reply')
@@ -114,7 +128,7 @@ def transcript(r,teacher=False):
 def report_html(r):
     title=r['lesson']+' · '+r['data']['title']
     blocks=''.join('<h3>'+e(label)+'</h3><div class="ix-record">'+e(text)+'</div>' for label,text in transcript(r) if text)
-    header=banner('BIOHPS　/　探究档案　'+r['student']+'　#'+str(r['id']),title,
+    header=banner('BIOHPS　/　'+('虚构试讲 · ' if r['data'].get('rehearsal') else '')+'探究档案　'+r['student']+'　#'+str(r['id']),title,
                   STATUS[r['step']]+'　·　教材任务版本 '+r['version']+'　·　更新时间 '+r['updated'])
     markup='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+'</title><style>'+CSS+"""
     body{margin:28px auto;padding:0 16px;max-width:840px;color:#174946;font:16px/1.6 system-ui,sans-serif}

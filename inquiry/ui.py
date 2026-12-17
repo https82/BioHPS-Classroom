@@ -3,7 +3,6 @@ import hashlib
 import json
 import os
 import secrets
-from collections import Counter
 from html import escape
 import streamlit as st
 
@@ -14,6 +13,7 @@ from .models import SPECS, compute, sample_check
 from . import senior_models, junior_models   # register all authored instruments
 from . import nature_models, body_models, ecology_models
 from .mentor import suggest
+from . import sources, review, tasks
 
 S=st.session_state
 def html(s):
@@ -55,6 +55,7 @@ def _run(fn,*args):
 def card(lab,route,status=''):
     with st.container(border=True):
         met=lab.id+'　/　'+lab.kind+' · '+genre(lab)
+        if lab.id in sources.SOURCES: met+=' · 史料挑战'
         if not lab.page: met+=' · 拓展'
         html(f'<div class="ix-lesson"><div class="ix-mini">{icon(lab.kind)}{e(met)}</div><div class="ix-name">{e(lab.title)}</div><div class="ix-muted">{e(lab.question)}</div></div>')
         st.button(status or '开始探究　→',key=route+'card'+lab.id,on_click=jump,args=(route,lab.id),width='stretch')
@@ -72,10 +73,20 @@ def student(sid,stage):
     mine=[r for r in rows if r['lesson'] in permitted]
     if active in permitted:
         lab=lessons()[active]
-        st.button('‹　返回实验中心',on_click=jump,args=(route,''),key=route+'_back')
-        section(sid,lab,[r for r in mine if r['lesson']==active],route)
+        st.button('‹　返回实验中心',on_click=tasks.close_task,args=(route,),key=route+'_back')
+        matches=[r for r in mine if r['lesson']==active]
+        focus=S.get(route+'_focus')
+        if focus is not None:
+            item=next((r for r in matches if r['id']==focus),None)
+            if item is None:
+                st.info('待办已更新，请返回实验中心刷新。')
+                return
+            if item['step']>=2:
+                html(banner(label(lab),db.STATUS[item['step']],item['data']['question']))
+                submitted(item,sid,route+'_task')
+                return
+        section(sid,lab,matches,route)
         return
-    pending=[r for r in rows if r['step'] in [0,1,3]]
     completed={r['lesson'] for r in mine if 'submitted' in r['data']}
     html(banner('探知 · BIOHPS　/　'+stage+'实验中心','从一个问题开始，留下你的证据',
                 '先判断，再比较。保存第一版想法，用新的证据改写解释。教学示例与自填观察分开记录。'))
@@ -83,9 +94,8 @@ def student(sid,stage):
                 ('可调模型任务',sum(l.id in SPECS for l in by_stage)),('已交不同任务',len(completed))]))
     pages=['实验目录','我的任务与反馈']
     view=st.radio('查看内容',pages,horizontal=True,label_visibility='collapsed',key=route+'view')
-    if pending:
-        counts=Counter(lessons()[r['lesson']].stage for r in pending)
-        st.caption('待处理　'+'　'.join(f'{stg} {num} 份' for stg,num in counts.items())+'　·　进入“我的任务与反馈”查看。跨学段任务请先切换顶部学段。')
+    if view==pages[0]:
+        tasks.lesson_queue(sid,rows,os.environ.get('BIOHPS_LOCAL_CLASS')=='1')
     if view==pages[1]:
         if not mine:st.info('本学段暂时没有报告。可以从目录自主探究，或请教师分配一项任务。')
         for r in sorted(mine,key=lambda r: [3,0,1,5,4,2,6].index(r['step'])):
@@ -126,9 +136,9 @@ def student(sid,stage):
         st.button('进入这一项',on_click=jump,args=(route,code),key=route+'jump')
         st.caption('基本目录按教育部教育技术与资源发展中心 2023 年版第七、十三部分编排。覆盖目录项目和部分教材拓展。线上任务不替代真实操作考核。')
 
-def _answer(lab,text,key):
+def _answer(lab,text,key,saved=None):
     order=option_order(2,S.ix_nonce+key)+[2]
-    return st.radio(text,order,index=None,format_func=lambda i:lab.options[i],key=key)
+    return st.radio(text,order,index=order.index(saved) if saved is not None else None,format_func=lambda i:lab.options[i],key=key)
 
 def section(sid,lab,rows,route):
     k=route+'_'+lab.id
@@ -156,17 +166,38 @@ def section(sid,lab,rows,route):
     d=r['data']
     st.caption('已保存初判，刷新后可继续。')
     note(d['prediction']+'　｜　'+(d['reason'] or '尚未说明理由'))
+    if lab.id in sources.SOURCES:
+        if lab.id=='J01':
+            from .optics_lab import render
+            with st.expander('进阶挑战　换了物镜，圆片变大了吗？'):
+                observation=render(k)
+        elif lab.id=='H24':
+            from .field_lab import render
+            observation=render(k)
+        else:
+            from .mendel_lab import render
+            observation=render(k)
+        if observation:
+            _run(db.observe,sid,r['id'],observation)
+        answer=sources.render(lab.id,r,k)
+        if answer is not None:
+            _run(db.consult,sid,r['id'],answer)
     if lab.id in SPECS:device(lab,r,k,sid)
     exhibits(lab,r,k,sid)
     st.markdown('#### 03　用证据解释')
     st.caption('选出 2 至 5 条能相互比较的记录。改变主意和保留原判断都可以，关键是说出依据。')
     pool=db.pool(r)
+    draft=d.get('draft',{})
+    if draft:
+        st.caption('已保存个人草稿，尚未提交。切换设备或离开页面前请再次保存修改。')
     with st.form(k+'finish'):
-        selected=st.multiselect('引用证据',list(range(len(pool))),format_func=lambda i:f'{i+1} · '+pool[i],key=k+'evidence',max_selections=5)
-        choice=_answer(lab,'现在你怎样判断？',k+'post')
-        explanation=st.text_area('引用上面的现象或数字，解释它们怎样支持你的判断。',max_chars=600,key=k+'analysis')
-        boundary=st.text_input('这些证据还不能说明什么？',max_chars=360,key=k+'limit')
+        selected=st.multiselect('引用证据',list(range(len(pool))),default=draft.get('indices',[]),format_func=lambda i:f'{i+1} · '+pool[i],key=k+'evidence',max_selections=5)
+        choice=_answer(lab,'现在你怎样判断？',k+'post',draft.get('choice'))
+        explanation=st.text_area('引用上面的现象或数字，解释它们怎样支持你的判断。',value=draft.get('explanation',''),max_chars=600,key=k+'analysis')
+        boundary=st.text_input('这些证据还不能说明什么？',value=draft.get('boundary',''),max_chars=360,key=k+'limit')
+        save=st.form_submit_button('保存草稿，下次继续')
         send=st.form_submit_button('提交探究报告',type='primary')
+    if save:_run(db.save_draft,sid,r['id'],selected,choice,explanation,boundary)
     if send:_run(db.conclude,sid,r['id'],selected,choice,explanation,boundary)
 
 def device(lab,r,k,sid):
@@ -208,7 +239,7 @@ def device(lab,r,k,sid):
                 stats,worse=sample_check()
                 html(bars(list(zip(('16 株','64 株','256 株','1,024 株'),stats)),'平均绝对偏差（百分点）'))
                 st.write(f'模拟编号 1 至 1,000，扩到 64 株后有 {worse} 组离 50% 更远。同一编号的前 16 株包含在 64 株内。')
-                st.markdown('[孟德尔的英译记录](https://cs.brown.edu/people/rblumber/MendelWeb/archive/Mendel.Experiments.html)记载茎长的分离数据为 787 与 277。对应的是杂种自交后代。为何不能把它同测交模拟直接合并？')
+                st.caption('回看本页的科学史档案。为什么要区分原始记录和这里的模拟？')
                 if st.button('记录多轮汇总',key=k+'aggregate'):
                     _run(db.observe,sid,r['id'],f'模拟汇总 · Aa × aa 由 16 扩至 64 株，1,000 轮中 {worse} 轮更远，两档平均偏差为 {stats[0]}、{stats[1]} 个百分点。')
 
@@ -278,6 +309,11 @@ def submitted(r,sid,k):
     if r['step']==5:
         st.success('教师已反馈')
         note(d['feedback'])
+        if 'rubric' in d:
+            st.caption('　·　'.join(name+(' 已达到' if ok else ' 待完善') for name,ok in zip(('证据','推理','边界'),d['rubric'])))
+        if not d.get('feedback_read') and r['version']==lab.version:
+            if st.button('已读反馈，移出待办',key=key+'read'):
+                _run(db.mark_read,sid,r['id'])
     if r['step']==4:st.success('已保存迁移回答，等待教师评价。')
     if r['step']==2:st.success('报告已交给教师，第一版判断和修订内容都已保留。')
     with st.expander('对照原答和教学解释',expanded=r['step']==2 and k.endswith(lab.id)):
@@ -302,17 +338,21 @@ def personal_summary(sid):
 
 def teacher(roster):
     prepare()
-    all_rows=[r for r in db.reports() if r['student'] in roster]
-    # Teachers see progress but not the student's unsubmitted private notes.
-    for r in all_rows:
-        if 'submitted' not in r['data']:
-            r['data']={k:r['data'][k] for k in ('title','instruction','created','question')}
+    all_rows=db.teacher_copy(db.reports(),roster)
     html(banner('探知 · 教师工作区　/　实验教学','从学生的原话决定下一问',
                 '选择一个实验，查看两份相似结论背后的不同解释。复核后发出迁移问题，再评价证据、推理与结论的边界。'))
     html(strip([('已交报告人数',len({r['student'] for r in all_rows if 'submitted' in r['data']})),
                 ('待复核报告',sum(r['step']==2 for r in all_rows)),('待学生复测',sum(r['step']==3 for r in all_rows)),
                 ('待教师评价',sum(r['step']==4 for r in all_rows))]))
-    view=st.radio('工作区',['报告复核','布置实验','数据导出'],horizontal=True,key='ix_teacher',label_visibility='collapsed')
+    view=st.radio('工作区',['报告复核','分组追问','学习变化','布置实验','数据导出'],horizontal=True,key='ix_teacher',label_visibility='collapsed')
+    if view=='分组追问':
+        from .groups import render
+        render(all_rows,roster)
+        return
+    if view=='学习变化':
+        from .insights import render
+        render(all_rows,demo=os.environ.get('BIOHPS_LOCAL_CLASS')!='1')
+        return
     if view=='布置实验':
         stg=st.radio('学段',['初中','高中'],horizontal=True,key='ix_assign_stage')
         code=st.selectbox('选择实验，支持按名称或编号查找',[x.id for x in search(stg)],format_func=lambda v:label(lessons()[v]),key='ix_assign_'+stg)
@@ -374,13 +414,29 @@ def teacher(roster):
                     st.write('**'+getname(item)+'**')
                     for part in ['final','explanation','boundary']:note(item['data'][part])
             st.caption('只有主报告会收到本次追问。')
-    with st.expander('主报告　·　'+getname(row),expanded=True):
+    with st.expander('主报告　·　'+getname(row),expanded=row['step']!=2):
         show_report(row,teacher=True)
     with st.expander('对照教学参考'):
         st.write(lab.explanation);st.caption(lab.limitation)
+    review_panel(row,roster,k)
+
+def review_panel(row,roster,k):
+    d=row['data']
+    lab=lessons()[row['lesson']]
+    ref=row['id']
     if row['step']==2:
         st.markdown('#### 复核理由并发出追问')
         st.caption('题目选项与参考判断'+('一致' if d['post']==0 else '有差异' if d['post']==1 else '尚未形成明确判断')+'。请独立检查原话，选对不代表理解。')
+        if not db.in_rehearsal():
+            st.caption('修订判断　'+d['final'])
+            note(d['explanation'])
+            st.caption('学生写下的局限')
+            note(d['boundary'])
+        with st.expander('逐条检查学生引用的证据',expanded=not db.in_rehearsal()):
+            for num,source in zip(d.get('evidence_numbers',[]),d['evidence']):
+                note(f'{num}　{source}')
+        for hint in review.observations(row):
+            st.info('本地核对　'+hint)
         if len(d['explanation'].strip())<4:
             st.info('学生解释很短，请先追问。本次不请求模型。')
         elif os.environ.get('BIOHPS_LOCAL_CLASS')!='1' and not lab.archive:
@@ -400,16 +456,30 @@ def teacher(roster):
         else:st.caption('本项使用本地教学材料，由教师人工复核。')
         ai=S.get(k+'suggestion')
         if ai:
-            note('DeepSeek 建议 · '+ai['判读']+'\n引文　'+ai['原句']+'\n依据　'+ai['理由']+'\n备选问题　'+ai['追问'])
-            st.caption('程序只核验原句是否存在，建议是否成立由教师决定。')
-        adoption=bool(ai and st.checkbox('用模型问题作为草稿',key=k+'adopt'))
+            try:review.validate(row,ai)
+            except ValueError:
+                ai=None
+                S.pop(k+'suggestion',None)
+        from .question_pair import render as compare_drafts
+        ballot=compare_drafts(row,ai,k)
+        choices=review.prompts(row)
+        if ai:
+            with st.expander('查看 DeepSeek 的判读与核验原文',expanded=bool(ballot)):
+                note('DeepSeek 建议 · '+ai['判读']+'\n学生原句　'+ai['原句']+'\n证据 '+str(ai['证据号'])+'　'+ai['证据原文']+
+                     '\n依据　'+ai['理由']+'\n备选问题　'+ai['追问'])
+                st.caption('已逐字核对原句、证据编号和引文。推理是否恰当由教师判断。')
+            choices['DeepSeek 建议']=ai['追问']
+        choices['教师自拟']=''
+        origin=st.selectbox('选择追问角度，下一步可改写',list(choices),key=k+'origin')
         with st.form(k+'moderate'):
             decision=st.radio('你的判断',['理由可支持','理由有冲突','还需追问'],index=None,horizontal=True,key=k+'decision')
-            draft_key=hashlib.sha256(ai['追问'].encode()).hexdigest()[:12] if adoption else 'manual'
-            prompt=st.text_area('发给 '+roster[row['student']]+' 的迁移问题',ai['追问'] if adoption else lab.transfer,max_chars=400,key=k+'prompt'+draft_key)
+            draft_key=hashlib.sha256((origin+choices[origin]).encode()).hexdigest()[:12]
+            prompt=st.text_area('发给 '+roster[row['student']]+' 的迁移问题',choices[origin],max_chars=400,key=k+'prompt'+draft_key)
             if st.form_submit_button('确认并定向发出',type='primary'):
-                _run(db.publish,ref,prompt,decision,ai)
+                _run(db.publish,ref,prompt,decision,ai,origin,ballot)
     elif row['step']==4:
+        st.markdown('#### 对照原解释和迁移回答')
+        note('原解释　'+d['explanation']+'\n教师追问　'+d['prompt']+'\n新回答　'+d['reply'])
         with st.form(k+'assess'):
             st.write('**逐项勾选迁移回答已达到的标准**')
             marks=[st.checkbox(x,key=k+str(i)) for i,x in enumerate(['引用了相关事实或数据','解释了证据与判断的关系','说清结论的适用范围'])]

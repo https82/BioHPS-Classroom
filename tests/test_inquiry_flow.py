@@ -92,7 +92,9 @@ def test_comparison_and_teacher_check(isolated):
         def mock(messages,**kwargs):
             user=json.loads(messages[-1]['content'])
             assert 'student' not in user and 'id' not in user
-            return {'ok':True,'text':json.dumps({'判读':'还需追问','原句':q,'理由':'只解读了本轮','追问':'多轮呢？'})}
+            assert [x['number'] for x in user['evidence']]==[4,6]
+            return {'ok':True,'text':json.dumps({'判读':'还需追问','原句':q,'证据号':4,
+                '证据原文':'遗传性状抽样','理由':'只解读了本轮','追问':'多轮呢？'})}
         return mock
     with pytest.raises(ValueError): suggest(r,answer('这句并不存在'))
     suggestion=suggest(r,answer('这组数据偏离更大'))

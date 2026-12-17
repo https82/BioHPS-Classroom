@@ -3,6 +3,7 @@ setlocal
 cd /d "%~dp0"
 set "PYTHONUTF8=1"
 set "STREAMLIT_BROWSER_GATHER_USAGE_STATS=false"
+set "STREAMLIT_SERVER_FILE_WATCHER_TYPE=none"
 set "PIP_CACHE_DIR=%CD%\.cache\pip"
 if not exist ".venv\Scripts\python.exe" (
   where py >nul 2>&1

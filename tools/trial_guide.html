@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>探知 · BioHPS | 课堂试讲与质询</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f3;color:#153b3c;font:16px/1.7 'Microsoft YaHei',system-ui,sans-serif}
+main{width:min(1090px,94vw);margin:auto;padding:25px 0 38px}header,nav,.controls,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #d4e1dc;padding-bottom:15px}header b{letter-spacing:.05em;color:#145b58;font-size:18px}
+small,.muted{font-size:14px;color:#506767}button,select{border:1px solid #c6d8d1;background:#fff;color:#22504b;padding:10px 16px;border-radius:10px;font:inherit;line-height:1.45;cursor:pointer;max-width:100%}
+button:hover,summary:hover{color:#0c7166;background:#eff9f6}button[aria-pressed=true],button.main{background:#135e57;color:#fff;border-color:#135e57}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #b58529;outline-offset:3px}.controls{justify-content:space-between;margin:20px 0}
+.hero{border-radius:20px;background:linear-gradient(115deg,#103f40,#15665e);color:#fff;padding:23px 30px;position:relative;overflow:hidden}
+.hero small{color:#bce8d8;letter-spacing:.07em}.hero p{color:#dcf4e8;margin:7px 0}.hero b,.hero strong{color:#ffdfa2}
+.hero h1{font-weight:700;letter-spacing:.01em;margin:5px 0;font-size:clamp(22px,3vw,31px);line-height:1.42}.hero:after{content:"";position:absolute;border:1px solid #ffffff30;border-radius:50%;width:270px;height:270px;right:-70px;top:-120px;box-shadow:0 0 0 28px #ffffff06,0 0 0 60px #ffffff05;pointer-events:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:16px 0}.paper,details,article{background:white;border:1px solid #d8e3dd;border-radius:15px;padding:18px 22px}
+.person{display:flex;flex-direction:column;align-items:stretch;gap:7px}.person button{margin-top:auto}.person p{font-size:17px;line-height:1.75;margin:0}.person .muted{margin-bottom:8px}
+.person b{font-size:18px}.selected{box-shadow:inset 0 3px #178575;border-color:#178575}
+h2{font-size:21px;margin:6px 0 8px}h3{font-size:17px;margin:14px 0 4px}p{margin:6px 0 10px}.point{background:#e2f1eb;border-left:4px solid #26857c;padding:13px 17px;border-radius:0 12px 12px 0;margin:10px 0}
+a{color:#06675c;text-underline-offset:4px}.warn{background:#fff6e4;color:#76471d;border-color:#b77932}
+details{padding:0;margin:11px 0;overflow:hidden}summary{padding:15px 18px;cursor:pointer;font-weight:650}details>div{padding:0 20px 14px}
+.badge{color:#1c7265;font-size:13px;margin-right:12px;font-weight:700}footer{padding:14px 0}
+.sheet{margin:12px auto;width:min(100%,188mm);background:white;border:1px solid #d2dfdc;padding:7mm;color:#122;line-height:1.6;border-radius:12px}
+.sheet h1{font-size:22px;margin:5px 0}.sheet h2{font-size:17px;border-bottom:1px solid #466660;margin:9px 0 4px}
+.sheet p{margin:6px 0}.line{border-bottom:1px solid #9faaa8;height:8.5mm}.sheet table{width:100%;border-collapse:collapse;font-size:14px}.sheet td,.sheet th{border:1px solid #829791;text-align:left;padding:6px}.sheet td{height:12mm}
+.sheet th{font-weight:600}.sheet .top{display:flex;justify-content:space-between;gap:12px}.sheet .top b{color:#185348}
+@media(max-width:700px){.grid{grid-template-columns:1fr}nav{gap:5px;display:grid;grid-template-columns:repeat(3,1fr);width:100%}button,select{font-size:14px;padding:10px 9px}
+.hero,.paper{padding:17px}.hero h1{font-size:23px}.person p{font-size:16px}.controls{margin:12px 0}.sheet{padding:11px;font-size:14px}.sheet td,.sheet th{padding:3px;font-size:12px}.sheet .top{font-size:12px}.sheet h1{font-size:18px}}
+@page{size:A4;margin:13mm}
+@media print{body{background:white;font-size:11pt;color:#111}main{width:100%;margin:0;padding:0}
+header,footer,.controls,.noprint{display:none!important}.sheet{margin:0;border:0;padding:0;width:100%;border-radius:0;font-size:11pt;line-height:1.5}
+.sheet p{margin:2mm 0}.sheet h2{margin-top:3mm}.sheet h1{font-size:16pt}.sheet table{font-size:10pt}.line{height:8.6mm}
+details{break-inside:avoid}.hero,.hero p,.hero small,.hero b,.hero strong{color:#123!important}}
+</style>
+<body><main>
+<header><b>探知 · BioHPS</b><nav aria-label="模式"><button data-tab="try">互动试讲</button><button data-tab="judge">评委追问</button><button data-tab="paper">试课用纸</button></nav></header>
+<section class="controls"><select id="lesson" aria-label="课题"></select><small id="meta"></small></section>
+<section id="content"></section>
+<footer><small>离线材料 · 示例均为编写或模拟，未接入模型，页面不采集作答。正式探究、教师发布与复测请进入完整程序。</small></footer>
+</main>
+<script>
+const data=__DATA__;
+const $=id=>document.getElementById(id);
+const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const tasks={
+ H24:['把草地划成同样大的格子，每格 1 平方米。先看三个位置的株数 3、8、10。','平均每平方米有多少株？能否据此断言任一格都有这么多？','保持每组 5 格和样地相同，比较全域随机与只在路边抽样。可填写第一次结果，再记录重复试验或其他小组的发现。','甲地的平均密度为 6 株/㎡。三份教材记录来自另一情境，合计 21 株 ÷ 3 ㎡ = 7 株/㎡，不能与模型数据合并。','用合计株数除以总面积。两个样方若各有 10 株，面积为 1 和 4 ㎡，合并区域为 4 株/㎡。简单平均 6.25 株/㎡给予两个样方同等权重。','取样位置会影响估计，零株格也占面积。'],
+ J01:['同一标尺和同一圆片，视场数固定。低倍和高倍下分别估测。','物镜从 10× 换到 40×，圆片的实际直径和视野中的标尺格数会怎样变？','在两幅视野中分别写出每格长度、圆片直径占据的格数与换算结果。图像缩放时注意比例尺是否也同步缩放。','同一视场数下，物镜放大四倍可见直径缩至四分之一。A 片在 10× 下居中坐标为横向 450、纵向 300 µm。','分别求图中细胞长度与比例尺线段长度的比值，再乘比例尺标注的实际长度。两图都需要可信的比例尺。','区分像的大小和物体实际大小，注明标尺单位。'],
+ H16:['假定单基因完全显性、配子随机结合，A 对应高茎。','Aa × aa 与 Aa × Aa 都产生两类表型。两组理论比例一定相同吗？','写出两个模型的配子与组合。若比较计数，请在两种模型下固定同样的总株数和高茎株数，记录各自的计算结果。','Aa × aa 的高茎预期占 1/2。Aa × Aa 的四种等可能组合中，AA、Aa、aA 表现高茎，aA 与 Aa 基因型相同。','各发现 12 株不足以唯一确定亲本。还需亲本和抽样资料，解释其他组合及有限样本的可能性。','区分模型概率、一次计数和历史观察。']
+};
+const questions=[
+ ['你只有二十秒。我不教生物，为什么要用这个平台？','两名学生选了同一个正确选项，教师要知道谁还需要帮助。先让评委挑一句值得追问的话，然后用另一道题检验原来的理由。','互动试讲 → 看两份原话 → 选择跟进对象。'],
+ ['传统题库也能判对错，你多发现了什么？','用本课两个解释做对照，指出原话中的推断，再拿学生引用的两条记录检验它。教师作出判断，学生可以继续修正。','完整程序 → 互动试讲 → 查看本例的教师提示与材料。'],
+ ['关掉 AI，程序还剩什么？','模拟、史料辨析、记录对照与复测都可离线进行。联网时可选用 DeepSeek 对一份虚构解释及引用材料提出判读和新问题。教师可以全部弃用。','无密钥时直接走完一次教师追问、学生回答、教师评价。'],
+ ['AI 比课内题好在哪里？你有对照吗？','同一份作答下，先看隐藏来源、顺序随机的两个草稿。保留教师选择、理由和最终改写。离线两题均为人工题。一次偏好无法证明教学成效。','试讲 → 比较两道追问。真实模型比较需要已配置的 DeepSeek 返回通过核验的草稿。'],
+ ['AI 引用了学生从没说过的话呢？','程序逐字检查学生解释和所选材料，核对材料编号。换错编号应被拦截。保留两段真引文却写错理由，仍会通过文字核对，这时必须依靠教师。','试讲 → 当场验一验 → 依次选错编号和真引文错推理。'],
+ ['试讲效果是提前写好的吗？','两名学生的原话为虚构。追问、回应和三项评价均需现场填写。请评委自行改写问题，并检查另一名学生是否收到了它。','试讲中切换跟进对象，完成后退出，普通实验记录保持原样。'],
+ ['历史材料在这里起什么作用？','先区分观察和外推，再判断证据能支持多大的结论。请看本课史料的复核问题，读者可以点开出处核对。','实验中心 → 本课 → 保存初判 → 科学史档案 → 保存判断并收录史料。'],
+ ['110 项都可以替代实验操作吗？','其中 82 项含可调模型或图示，部分共用模型，28 项练习资料评议。覆盖基本目录和 16 项拓展。器材操作、真实读数和操作考核仍需线下完成。','现场换一课，分别体验 J01、H24 的挑战和 H38 的资料评议。'],
+ ['能证明学生真的学会了吗？','看迁移作答是否引用新事实、解释关系并说明局限。选择变化和教师评价分别展示。没有真实班级验证前，只能说明流程可用。','教师实验教学 → 学习变化 → 打开报告复核。检查同课多轮去重和未评人数。'],
+ ['教室断网，或者只有讲台一台电脑呢？','首次安装需网络。预装好后可本机演示，学生分组用纸笔作答。单班入口默认仅本机，支持匿名座号，未验证全班终端同时访问。','试课用纸 → 分别打印学生页和教师页。无网络时使用预先安装的版本。'],
+ ['学生的解释交给了谁？','独立单班入口不调用在线模型，作答保存在本机。演示入口仅放虚构内容。教师确认后才可把本次实验的虚构作答及材料交给 DeepSeek 辅助复核。','检查两个入口的存储边界。课堂导出含自由文本，按学校授权管理，答辩优先使用匿名汇总。']
+];
+for(const [id,t] of Object.entries(data))$('lesson').add(new Option(id+'　'+t.title,id));
+let tab='try',pick=-1,teacher=false;
+function paint(){
+ const code=$('lesson').value,l=data[code],t=tasks[code],s=l.history;
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));
+ $('meta').textContent=tab==='try'?'任选一个学生，检查他的理由':tab==='judge'?'11 个问题 · 点击展开核对方法':'A4 单面 · 学生页与教师页分别打印';
+ const history='<details><summary>科学史档案　'+safe(s.title)+'</summary><div><a href="'+safe(s.url)+'" target="_blank" rel="noreferrer">'+safe(s.cite)+'</a><p>'+safe(s.finding)+'</p><b>'+safe(s.question)+'</b><p>'+safe(s.reason)+'</p><div class="point">'+safe(s.debate)+'</div></div></details>';
+ if(tab==='try'){
+  $('content').innerHTML='<div class="hero"><small>互动试讲　 /　两份虚构作答</small><h1>两人都选对了，该追问谁？</h1><p>'+safe(l.topic)+'</p>'+l.drawing+'<b>共同选择　</b>'+safe(l.answer)+'</div><div class="grid">'+l.people.map((p,i)=>'<article class="person '+(pick===i?'selected':'')+'"><b>'+p.name+'</b><p>'+safe(p.text)+'</p><span class="muted">自述局限　'+safe(p.limit)+'</span><button data-person="'+i+'" aria-pressed="'+(pick===i)+'">追问'+p.name+'</button></article>').join('')+'</div>'+
+  (pick<0?'<div class="point">'+safe(l.intro)+'</div>':'<article class="paper"><span class="badge">教师提示 · 人工编写</span>'+safe(l.people[pick].hints)+'<div class="point"><b>可以这样问</b><br>'+safe(l.people[pick].follow)+'</div><details><summary>展开核对这位学生引用的材料</summary><div>'+l.material.map(x=>'<p>'+safe(x)+'</p>').join('')+'</div></details><h3>允许评委换条件，亲手找反例</h3><p>'+safe(l.counter)+'</p><small>以上数字来自本版本教学模型，在完整程序的 '+code+' 进阶挑战中复现。</small></article>')+history;
+ }else if(tab==='judge'){
+  $('content').innerHTML='<div class="hero"><small>现场质询　 /　从一节课开始</small><h1>先让评委看见问题，再打开证据</h1><p>'+safe(l.intro)+'</p></div>'+questions.map(([q,a,step],i)=>'<details><summary><span class="badge">'+String(i+1).padStart(2,'0')+'</span>'+q+'</summary><div>'+a+(i===1?'<p>'+safe(l.people[0].hints)+'</p>':'')+'<div class="point">'+step+'</div></div></details>').join('')+history;
+ }else{
+  const lines=n=>'<div class="line"></div>'.repeat(n);
+  const head='<div class="top"><b>探知 · BioHPS　 /　'+code+'</b><span>'+(teacher?'教师核对页 · 请单独保管':'学生观察单 · 匿名组号 ______ 日期 ______')+'</span></div><h1>'+safe(l.title)+'</h1>';
+  const student='<p>'+safe(t[0])+'</p><h2>01　先独立判断</h2><p>'+safe(t[1])+' 写出判断和理由。</p>'+lines(2)+'<h2>02　留下两条可以比较的记录</h2><p>'+safe(t[2])+'</p><p>标出来源　□ 课堂观察　□ 模拟　□ 教学材料　□ 史料转述</p><table><tr><th>编号</th><th>来源及条件</th><th>现象、数值和单位</th></tr><tr><td>1</td><td></td><td></td></tr><tr><td>2</td><td></td><td></td></tr></table><h2>03　再做判断</h2><p>引用编号，说明证据怎样支持或改变你的想法，以及还不能推出什么。</p>'+lines(3)+'<h2>04　同伴复核</h2><p>'+safe(s.debate)+'</p>'+lines(2)+'<h2>05　课后独立回答</h2><p>'+safe(l.transfer)+'</p>'+lines(3)+'<small>课堂记录不填写姓名、联系方式或个人健康信息。真实观察和模型结果请分别标记。</small>';
+  const tutor='<p>建议用 3 分钟初判、10 分钟对照、5 分钟讨论、5 分钟独立迁移。可按课堂情况调整。</p><h2>本课核对依据</h2><p>'+safe(t[3])+'</p><p>'+safe(l.counter)+'</p><h2>史料辨析</h2><p>'+safe(s.cite)+'。'+safe(s.finding)+'</p><p>'+safe(s.reason)+'</p><h2>学生若有不同解释，可以分别追问</h2>'+l.people.map((p,i)=>'<p><b>情形 '+(i+1)+'</b>　'+safe(p.hints)+' '+safe(p.follow)+'</p>').join('')+'<h2>迁移题核对</h2><p>'+safe(t[4])+'</p><h2>独立评价　 /　匿名组号 ______</h2><p>□ 证据　引用相关现象或可复核的数字，单位、条件清晰。</p><p>□ 推理　能解释为什么支持自己的判断。'+safe(t[5])+'</p><p>□ 边界　说出一个仍不能推出的结论或需要补充的条件。</p><p>□ 尚未评价　　反馈与下一问</p>'+lines(2)+'<small>保留初判与迁移原话。注明缺答，勿将缺答记作错误。课堂记录仅供形成性评价。</small>';
+  $('content').innerHTML='<div class="row noprint"><button data-sheet="student" aria-pressed="'+!teacher+'">学生观察单</button><button data-sheet="teacher" aria-pressed="'+teacher+'">教师核对页</button><button class="main" id="print">打印当前页</button></div><div class="sheet">'+head+(teacher?tutor:student)+'</div>';
+ }
+}
+document.addEventListener('click',e=>{
+ let b=e.target.closest('button');if(!b)return;
+ if(b.id==='print'){window.print();return}
+ if(b.dataset.tab){tab=b.dataset.tab;teacher=false;pick=-1}
+ else if(b.dataset.person!==undefined){pick=Number(b.dataset.person)}
+ else if(b.dataset.sheet){teacher=b.dataset.sheet==='teacher'}
+ else return;
+ paint();
+ if(b.dataset.person!==undefined)document.querySelector('.paper').scrollIntoView({block:'nearest'});
+});
+$('lesson').onchange=()=>{pick=-1;paint()};paint();
+</script>
+</body></html>

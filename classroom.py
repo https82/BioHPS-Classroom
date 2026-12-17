@@ -179,7 +179,7 @@ def main():
     if sid == "teacher":
         teacher(roster)
     else:
-        stage = st.sidebar.radio("学段", ("初中", "高中"))
+        stage = st.sidebar.radio("学段", ("初中", "高中"),key='class_stage')
         student(sid, stage)
 
 

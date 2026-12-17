@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>探知 · BioHPS | 课堂试讲与质询</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f3;color:#153b3c;font:16px/1.7 'Microsoft YaHei',system-ui,sans-serif}
+main{width:min(1090px,94vw);margin:auto;padding:25px 0 38px}header,nav,.controls,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #d4e1dc;padding-bottom:15px}header b{letter-spacing:.05em;color:#145b58;font-size:18px}
+small,.muted{font-size:14px;color:#506767}button,select{border:1px solid #c6d8d1;background:#fff;color:#22504b;padding:10px 16px;border-radius:10px;font:inherit;line-height:1.45;cursor:pointer;max-width:100%}
+button:hover,summary:hover{color:#0c7166;background:#eff9f6}button[aria-pressed=true],button.main{background:#135e57;color:#fff;border-color:#135e57}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #b58529;outline-offset:3px}.controls{justify-content:space-between;margin:20px 0}
+.hero{border-radius:20px;background:linear-gradient(115deg,#103f40,#15665e);color:#fff;padding:23px 30px;position:relative;overflow:hidden}
+.hero small{color:#bce8d8;letter-spacing:.07em}.hero p{color:#dcf4e8;margin:7px 0}.hero b,.hero strong{color:#ffdfa2}
+.hero h1{font-weight:700;letter-spacing:.01em;margin:5px 0;font-size:clamp(22px,3vw,31px);line-height:1.42}.hero:after{content:"";position:absolute;border:1px solid #ffffff30;border-radius:50%;width:270px;height:270px;right:-70px;top:-120px;box-shadow:0 0 0 28px #ffffff06,0 0 0 60px #ffffff05;pointer-events:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:16px 0}.paper,details,article{background:white;border:1px solid #d8e3dd;border-radius:15px;padding:18px 22px}
+.person{display:flex;flex-direction:column;align-items:stretch;gap:7px}.person button{margin-top:auto}.person p{font-size:17px;line-height:1.75;margin:0}.person .muted{margin-bottom:8px}
+.person b{font-size:18px}.selected{box-shadow:inset 0 3px #178575;border-color:#178575}
+h2{font-size:21px;margin:6px 0 8px}h3{font-size:17px;margin:14px 0 4px}p{margin:6px 0 10px}.point{background:#e2f1eb;border-left:4px solid #26857c;padding:13px 17px;border-radius:0 12px 12px 0;margin:10px 0}
+a{color:#06675c;text-underline-offset:4px}.warn{background:#fff6e4;color:#76471d;border-color:#b77932}
+details{padding:0;margin:11px 0;overflow:hidden}summary{padding:15px 18px;cursor:pointer;font-weight:650}details>div{padding:0 20px 14px}
+.badge{color:#1c7265;font-size:13px;margin-right:12px;font-weight:700}footer{padding:14px 0}
+.sheet{margin:12px auto;width:min(100%,188mm);background:white;border:1px solid #d2dfdc;padding:7mm;color:#122;line-height:1.6;border-radius:12px}
+.sheet h1{font-size:22px;margin:5px 0}.sheet h2{font-size:17px;border-bottom:1px solid #466660;margin:9px 0 4px}
+.sheet p{margin:6px 0}.line{border-bottom:1px solid #9faaa8;height:8.5mm}.sheet table{width:100%;border-collapse:collapse;font-size:14px}.sheet td,.sheet th{border:1px solid #829791;text-align:left;padding:6px}.sheet td{height:12mm}
+.sheet th{font-weight:600}.sheet .top{display:flex;justify-content:space-between;gap:12px}.sheet .top b{color:#185348}
+@media(max-width:700px){.grid{grid-template-columns:1fr}nav{gap:5px;display:grid;grid-template-columns:repeat(3,1fr);width:100%}button,select{font-size:14px;padding:10px 9px}
+.hero,.paper{padding:17px}.hero h1{font-size:23px}.person p{font-size:16px}.controls{margin:12px 0}.sheet{padding:11px;font-size:14px}.sheet td,.sheet th{padding:3px;font-size:12px}.sheet .top{font-size:12px}.sheet h1{font-size:18px}}
+@page{size:A4;margin:13mm}
+@media print{body{background:white;font-size:11pt;color:#111}main{width:100%;margin:0;padding:0}
+header,footer,.controls,.noprint{display:none!important}.sheet{margin:0;border:0;padding:0;width:100%;border-radius:0;font-size:11pt;line-height:1.5}
+.sheet p{margin:2mm 0}.sheet h2{margin-top:3mm}.sheet h1{font-size:16pt}.sheet table{font-size:10pt}.line{height:8.6mm}
+details{break-inside:avoid}.hero,.hero p,.hero small,.hero b,.hero strong{color:#123!important}}
+</style>
+<body><main>
+<header><b>探知 · BioHPS</b><nav aria-label="模式"><button data-tab="try">互动试讲</button><button data-tab="judge">评委追问</button><button data-tab="paper">试课用纸</button></nav></header>
+<section class="controls"><select id="lesson" aria-label="课题"></select><small id="meta"></small></section>
+<section id="content"></section>
+<footer><small>离线材料 · 示例均为编写或模拟，未接入模型，页面不采集作答。正式探究、教师发布与复测请进入完整程序。</small></footer>
+</main>
+<script>
+const data={"H24":{"title":"草地调查 · 每格都有 7 株吗？","intro":"班级平均身高能代表每一名同学的身高吗？这堂课检查学生是否分得清平均数和每个位置的实测值。","topic":"三块草地各有 1 平方米。怎样算出平均每平方米有多少株车前草？","drawing":"\u003cdiv style=\"max-width:650px;display:flex;gap:10px;margin:11px 0\">\u003cdiv style=\"flex:1;min-width:72px\">\u003cdiv style=\"font-size:14px;color:#effffb\">甲　3 株\u003c/div>\u003csvg viewBox=\"0 0 124 16\" width=\"100%\" style=\"max-width:175px;display:block;margin-top:4px\" aria-hidden=\"true\">\u003ccircle cx=\"8\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"20\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"32\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"44\" cy=\"8\" r=\"4.4\" fill=\"#ffffff24\"/>\u003ccircle cx=\"56\" cy=\"8\" r=\"4.4\" fill=\"#ffffff24\"/>\u003ccircle cx=\"68\" cy=\"8\" r=\"4.4\" fill=\"#ffffff24\"/>\u003ccircle cx=\"80\" cy=\"8\" r=\"4.4\" fill=\"#ffffff24\"/>\u003ccircle cx=\"92\" cy=\"8\" r=\"4.4\" fill=\"#ffffff24\"/>\u003ccircle cx=\"104\" cy=\"8\" r=\"4.4\" fill=\"#ffffff24\"/>\u003ccircle cx=\"116\" cy=\"8\" r=\"4.4\" fill=\"#ffffff24\"/>\u003c/svg>\u003c/div>\u003cdiv style=\"flex:1;min-width:72px\">\u003cdiv style=\"font-size:14px;color:#effffb\">乙　8 株\u003c/div>\u003csvg viewBox=\"0 0 124 16\" width=\"100%\" style=\"max-width:175px;display:block;margin-top:4px\" aria-hidden=\"true\">\u003ccircle cx=\"8\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"20\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"32\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"44\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"56\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"68\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"80\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"92\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"104\" cy=\"8\" r=\"4.4\" fill=\"#ffffff24\"/>\u003ccircle cx=\"116\" cy=\"8\" r=\"4.4\" fill=\"#ffffff24\"/>\u003c/svg>\u003c/div>\u003cdiv style=\"flex:1;min-width:72px\">\u003cdiv style=\"font-size:14px;color:#effffb\">丙　10 株\u003c/div>\u003csvg viewBox=\"0 0 124 16\" width=\"100%\" style=\"max-width:175px;display:block;margin-top:4px\" aria-hidden=\"true\">\u003ccircle cx=\"8\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"20\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"32\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"44\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"56\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"68\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"80\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"92\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"104\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003ccircle cx=\"116\" cy=\"8\" r=\"4.4\" fill=\"#a6ecd0\"/>\u003c/svg>\u003c/div>\u003c/div>","answer":"应先算总样方面积，再用总株数除以总面积","people":[{"name":"小禾","text":"3、8、10 加起来 21，除以 3 得到每平方米 7 株。所以草地上任何一平方米都应该正好有 7 株。","limit":"只能说这块草地。","hints":"把平均密度和每个样方的实际计数并排看。三条记录本身就是检查“任何”二字的依据。","follow":"另一块草地有三个各 1 平方米的格子，平均每格 6 株。已知第一格有 2 株，另两格各有多少株？请给出两组可能的计数，说明哪些信息能确定、哪些不能。"},{"name":"小川","text":"3 平方米共 21 株，样本平均密度是每平方米 7 株。三个数都不同，不能据此断定每个位置一样。","limit":"还要看样方是否覆盖了不同位置。","hints":"解释中保留了位置差异。可追问只在入口取样和全域取样结果接近时，能否认定两种方法等效。","follow":"A 组在入口旁连续取 12 个样方，B 组在整片草地随机取 12 个同样大的样方。若两组结果接近，能否据此认定两种方案总是等效？请说明还缺少哪些信息。"}],"transfer":"另一份调查把 1 平方米和 4 平方米样方放在一起，怎样汇总才不会让小样方占据过大权重？","material":["样方甲 · 随机选取的 1 平方米草地，记录到 3 株车前草。 ｜ 各样方内车前草株数（株） 3","样方乙 · 面积同为 1 平方米，记录到 8 株车前草。 ｜ 各样方内车前草株数（株） 8","样方丙 · 面积同为 1 平方米，记录到 10 株车前草。 ｜ 各样方内车前草株数（株） 10"],"history":{"title":"为什么隔年还要找回同一块地？","cite":"1905 · 克莱门茨《生态学研究方法》第 211、212 节","url":"https://www.gutenberg.org/files/73420/73420-h/73420-h.htm#:~:text=The%20Permanent%20Quadrat","finding":"克莱门茨介绍了固定样方。研究者在不同季节或年份回到相同地点，把每次记录的图和日期联系起来，追踪当地变化。","question":"连续几年只复查路边同一小块地，能更直接地回答哪个问题？","alternatives":["这块地的植被这几年怎样变化","整片草地今年的平均密度是多少"],"reason":"固定位置便于比较同一地点随时间的变化。只在路边反复测量，仍然缺少草地内部的信息。","debate":"另一班打算复查这块地。仅给出每年的平均数，能让他们找到相同位置、核对变化吗？"},"counter":"模拟甲地每平方米平均 6 株。各取 5 格，编号 11 的全域随机结果为 11，沿路为 9.6，这一轮沿路更近。在编号 1 至 300 中，全域更近 296 轮，沿路更近 3 轮，平手 1 轮。换到丙地再试，两种方法的长期平均恰好相同。"},"J01":{"title":"显微镜 · 圆片变大了吗？","intro":"放大照片时，照片里的硬币看起来变大了，桌上的硬币也变大了吗？这堂课用同一把尺检验这个想法。","topic":"换高倍镜后，相同标尺在视野里能看到的总长度会怎样变化？","drawing":"","answer":"放大倍数越高，视野容纳的标尺越短","people":[{"name":"小禾","text":"高倍下每一格标尺的实际长度变长了，当然只能看到 4.5 格。","limit":"我没测别的标尺。","hints":"注意“实际长度”几个字。让学生区分标尺本身的长度与它所成的像。","follow":"同一张图在屏幕上放大到原来的两倍，图中 100 μm 的标尺也随之放大。圆片和标尺的长度之比会怎样？据此说明哪一种长度变了。"},{"name":"小川","text":"同一把尺从能看到 18 格变成 4.5 格。每格的实际长度没变，但像变大了，视野能容纳的格数更少。","limit":"目镜条件改变后需要重新核对。","hints":"已经区分像与实物。换成两张裁过的相片，检验能否用比例尺换算。","follow":"两幅图中的圆片看起来一样宽。甲图圆片横跨 3 格，每格 20 μm。乙图横跨 2 格，每格 40 μm。哪个圆片实际更大？请给出换算依据和前提。"}],"transfer":"两张细胞照片都铺满一页，怎样利用比例尺判断哪个细胞实际更大？","material":["低倍视野 · 标尺横穿视野中心，直径方向能看到连续的十八小格。 ｜ 视野直径（标尺格） 18","高倍视野 · 同一目镜下继续比较，视野直径大约只有四点五格。 ｜ 视野直径（标尺格） 4.5"],"history":{"title":"一立方英寸的小室，胡克逐个数过吗？","cite":"1665 · 胡克《显微图谱》观察十八","url":"https://www.gutenberg.org/cache/epub/15491/pg15491-images.html#:~:text=I%20told%20several%20lines","finding":"胡克在软木上数了几排小室。在约 1/18 英寸长的一段里，通常排着约 60 个。他由此估算一立方英寸中有多少个小室。","question":"原书中的哪一个数字更接近直接观察？","alternatives":["短短一排里约有 60 个小室","一立方英寸里大约有 12.6 亿个小室"],"reason":"沿一个方向计数，每英寸约有 60 × 18 个。再把 1080 连乘三次，才得到约 12.6 亿。这个估算还假设三个方向的排列密度相近。","debate":"另一组同学只拿到放大后的插图。为了让他们能检查你的估算，还应在图上保留什么？"},"counter":"模型的 A 片中，物镜从 10× 换到 40×。视野直径从 1800 µm 缩到 450 µm。同一圆片的像放大了，它的实际直径仍是 200 µm。"},"H16":{"title":"孟德尔 · 两类就各一半吗？","intro":"从有红球和白球这两种球，能推出两种球一样多吗？这堂课要检查学生有没有把“类别数”当成“机会大小”。","topic":"假设完全显性、配子随机结合。Aa 与 aa 的后代中有高茎和矮茎两类，单凭“两类”能否推出各占一半？","drawing":"","answer":"要根据亲本形成的配子及其概率作出预测","people":[{"name":"小禾","text":"测交只有高茎和矮茎两种可能，所以不管配子怎么组合，两种总是各一半。","limit":"具体株数会有波动。","hints":"前半句给出类别，后半句跳到了等概率。试着让学生用另一组亲本检验这个推断。","follow":"假设单基因完全显性，换成 Aa × Aa，仍只有两类表型。请列出四种等可能组合，并据此判断“两类就各占一半”在什么地方出了问题。"},{"name":"小川","text":"Aa 传出 A 和 a 的机会相同，aa 只传出 a。测交才有一半高茎。换成自交，同样两类却是四种组合中三种高茎。","limit":"样本中高茎比例可以偏离理论值。","hints":"解释中有配子和另一组亲本。可继续检验能否从一次计数反推亲本。","follow":"另一份记录在 8 株中恰好看到 4 株高茎。Aa × aa 和 Aa × Aa 两个模型都可能出现这个计数吗？如果都可能，应该怎样表达证据的强弱？"}],"transfer":"一种花有红白两色，调查中各发现 12 株。仅凭这个结果，能判断亲本一定进行了测交吗？","material":["测交模型 · aa 只提供 a，Aa 等概率提供 A 或 a。 ｜ 高茎比例（%，前两项为理论） 50","自交模型 · Aa 与 Aa 的四种等可能配子组合中，有三种表现高茎。 ｜ 高茎比例（%，前两项为理论） 75"],"history":{"title":"同有两类，为什么长茎占了近四分之三？","cite":"1865 年报告 · 孟德尔《植物杂交试验》英译本，茎长试验 7","url":"https://cs.brown.edu/people/rblumber/MendelWeb/archive/Mendel.Experiments.html#:~:text=Out%20of%201064%20plants","finding":"孟德尔记录了杂种自交后代的茎长。共 1,064 株，其中长茎 787 株、短茎 277 株。","question":"在本课完全显性的模型中，哪个预期与这次记录更接近？","alternatives":["Aa × Aa，长茎占 3/4","Aa × aa，长茎占 1/2"],"reason":"787 ÷ 1064 约为 73.97%，离 75% 约 1.03 个百分点，离 50% 约 23.97 个百分点。接近程度提供比较依据，比例本身无法唯一还原亲本。","debate":"如果另一组只公开“有两类”，省去了亲本和各类数量，你还会同意把两组的记录合并吗？"},"counter":"假定完全显性和独立抽样，24 株中恰有 12 株高茎的概率在测交下约为 16.12%，在自交下约为 0.51%。都大于零。这两个数表示指定亲本后看到这组计数的机会，不能直接当作亲本类型的概率。"}};
+const $=id=>document.getElementById(id);
+const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const tasks={
+ H24:['把草地划成同样大的格子，每格 1 平方米。先看三个位置的株数 3、8、10。','平均每平方米有多少株？能否据此断言任一格都有这么多？','保持每组 5 格和样地相同，比较全域随机与只在路边抽样。可填写第一次结果，再记录重复试验或其他小组的发现。','甲地的平均密度为 6 株/㎡。三份教材记录来自另一情境，合计 21 株 ÷ 3 ㎡ = 7 株/㎡，不能与模型数据合并。','用合计株数除以总面积。两个样方若各有 10 株，面积为 1 和 4 ㎡，合并区域为 4 株/㎡。简单平均 6.25 株/㎡给予两个样方同等权重。','取样位置会影响估计，零株格也占面积。'],
+ J01:['同一标尺和同一圆片，视场数固定。低倍和高倍下分别估测。','物镜从 10× 换到 40×，圆片的实际直径和视野中的标尺格数会怎样变？','在两幅视野中分别写出每格长度、圆片直径占据的格数与换算结果。图像缩放时注意比例尺是否也同步缩放。','同一视场数下，物镜放大四倍可见直径缩至四分之一。A 片在 10× 下居中坐标为横向 450、纵向 300 µm。','分别求图中细胞长度与比例尺线段长度的比值，再乘比例尺标注的实际长度。两图都需要可信的比例尺。','区分像的大小和物体实际大小，注明标尺单位。'],
+ H16:['假定单基因完全显性、配子随机结合，A 对应高茎。','Aa × aa 与 Aa × Aa 都产生两类表型。两组理论比例一定相同吗？','写出两个模型的配子与组合。若比较计数，请在两种模型下固定同样的总株数和高茎株数，记录各自的计算结果。','Aa × aa 的高茎预期占 1/2。Aa × Aa 的四种等可能组合中，AA、Aa、aA 表现高茎，aA 与 Aa 基因型相同。','各发现 12 株不足以唯一确定亲本。还需亲本和抽样资料，解释其他组合及有限样本的可能性。','区分模型概率、一次计数和历史观察。']
+};
+const questions=[
+ ['你只有二十秒。我不教生物，为什么要用这个平台？','两名学生选了同一个正确选项，教师要知道谁还需要帮助。先让评委挑一句值得追问的话，然后用另一道题检验原来的理由。','互动试讲 → 看两份原话 → 选择跟进对象。'],
+ ['传统题库也能判对错，你多发现了什么？','用本课两个解释做对照，指出原话中的推断，再拿学生引用的两条记录检验它。教师作出判断，学生可以继续修正。','完整程序 → 互动试讲 → 查看本例的教师提示与材料。'],
+ ['关掉 AI，程序还剩什么？','模拟、史料辨析、记录对照与复测都可离线进行。联网时可选用 DeepSeek 对一份虚构解释及引用材料提出判读和新问题。教师可以全部弃用。','无密钥时直接走完一次教师追问、学生回答、教师评价。'],
+ ['AI 比课内题好在哪里？你有对照吗？','同一份作答下，先看隐藏来源、顺序随机的两个草稿。保留教师选择、理由和最终改写。离线两题均为人工题。一次偏好无法证明教学成效。','试讲 → 比较两道追问。真实模型比较需要已配置的 DeepSeek 返回通过核验的草稿。'],
+ ['AI 引用了学生从没说过的话呢？','程序逐字检查学生解释和所选材料，核对材料编号。换错编号应被拦截。保留两段真引文却写错理由，仍会通过文字核对，这时必须依靠教师。','试讲 → 当场验一验 → 依次选错编号和真引文错推理。'],
+ ['试讲效果是提前写好的吗？','两名学生的原话为虚构。追问、回应和三项评价均需现场填写。请评委自行改写问题，并检查另一名学生是否收到了它。','试讲中切换跟进对象，完成后退出，普通实验记录保持原样。'],
+ ['历史材料在这里起什么作用？','先区分观察和外推，再判断证据能支持多大的结论。请看本课史料的复核问题，读者可以点开出处核对。','实验中心 → 本课 → 保存初判 → 科学史档案 → 保存判断并收录史料。'],
+ ['110 项都可以替代实验操作吗？','其中 82 项含可调模型或图示，部分共用模型，28 项练习资料评议。覆盖基本目录和 16 项拓展。器材操作、真实读数和操作考核仍需线下完成。','现场换一课，分别体验 J01、H24 的挑战和 H38 的资料评议。'],
+ ['能证明学生真的学会了吗？','看迁移作答是否引用新事实、解释关系并说明局限。选择变化和教师评价分别展示。没有真实班级验证前，只能说明流程可用。','教师实验教学 → 学习变化 → 打开报告复核。检查同课多轮去重和未评人数。'],
+ ['教室断网，或者只有讲台一台电脑呢？','首次安装需网络。预装好后可本机演示，学生分组用纸笔作答。单班入口默认仅本机，支持匿名座号，未验证全班终端同时访问。','试课用纸 → 分别打印学生页和教师页。无网络时使用预先安装的版本。'],
+ ['学生的解释交给了谁？','独立单班入口不调用在线模型，作答保存在本机。演示入口仅放虚构内容。教师确认后才可把本次实验的虚构作答及材料交给 DeepSeek 辅助复核。','检查两个入口的存储边界。课堂导出含自由文本，按学校授权管理，答辩优先使用匿名汇总。']
+];
+for(const [id,t] of Object.entries(data))$('lesson').add(new Option(id+'　'+t.title,id));
+let tab='try',pick=-1,teacher=false;
+function paint(){
+ const code=$('lesson').value,l=data[code],t=tasks[code],s=l.history;
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));
+ $('meta').textContent=tab==='try'?'任选一个学生，检查他的理由':tab==='judge'?'11 个问题 · 点击展开核对方法':'A4 单面 · 学生页与教师页分别打印';
+ const history='<details><summary>科学史档案　'+safe(s.title)+'</summary><div><a href="'+safe(s.url)+'" target="_blank" rel="noreferrer">'+safe(s.cite)+'</a><p>'+safe(s.finding)+'</p><b>'+safe(s.question)+'</b><p>'+safe(s.reason)+'</p><div class="point">'+safe(s.debate)+'</div></div></details>';
+ if(tab==='try'){
+  $('content').innerHTML='<div class="hero"><small>互动试讲　 /　两份虚构作答</small><h1>两人都选对了，该追问谁？</h1><p>'+safe(l.topic)+'</p>'+l.drawing+'<b>共同选择　</b>'+safe(l.answer)+'</div><div class="grid">'+l.people.map((p,i)=>'<article class="person '+(pick===i?'selected':'')+'"><b>'+p.name+'</b><p>'+safe(p.text)+'</p><span class="muted">自述局限　'+safe(p.limit)+'</span><button data-person="'+i+'" aria-pressed="'+(pick===i)+'">追问'+p.name+'</button></article>').join('')+'</div>'+
+  (pick<0?'<div class="point">'+safe(l.intro)+'</div>':'<article class="paper"><span class="badge">教师提示 · 人工编写</span>'+safe(l.people[pick].hints)+'<div class="point"><b>可以这样问</b><br>'+safe(l.people[pick].follow)+'</div><details><summary>展开核对这位学生引用的材料</summary><div>'+l.material.map(x=>'<p>'+safe(x)+'</p>').join('')+'</div></details><h3>允许评委换条件，亲手找反例</h3><p>'+safe(l.counter)+'</p><small>以上数字来自本版本教学模型，在完整程序的 '+code+' 进阶挑战中复现。</small></article>')+history;
+ }else if(tab==='judge'){
+  $('content').innerHTML='<div class="hero"><small>现场质询　 /　从一节课开始</small><h1>先让评委看见问题，再打开证据</h1><p>'+safe(l.intro)+'</p></div>'+questions.map(([q,a,step],i)=>'<details><summary><span class="badge">'+String(i+1).padStart(2,'0')+'</span>'+q+'</summary><div>'+a+(i===1?'<p>'+safe(l.people[0].hints)+'</p>':'')+'<div class="point">'+step+'</div></div></details>').join('')+history;
+ }else{
+  const lines=n=>'<div class="line"></div>'.repeat(n);
+  const head='<div class="top"><b>探知 · BioHPS　 /　'+code+'</b><span>'+(teacher?'教师核对页 · 请单独保管':'学生观察单 · 匿名组号 ______ 日期 ______')+'</span></div><h1>'+safe(l.title)+'</h1>';
+  const student='<p>'+safe(t[0])+'</p><h2>01　先独立判断</h2><p>'+safe(t[1])+' 写出判断和理由。</p>'+lines(2)+'<h2>02　留下两条可以比较的记录</h2><p>'+safe(t[2])+'</p><p>标出来源　□ 课堂观察　□ 模拟　□ 教学材料　□ 史料转述</p><table><tr><th>编号</th><th>来源及条件</th><th>现象、数值和单位</th></tr><tr><td>1</td><td></td><td></td></tr><tr><td>2</td><td></td><td></td></tr></table><h2>03　再做判断</h2><p>引用编号，说明证据怎样支持或改变你的想法，以及还不能推出什么。</p>'+lines(3)+'<h2>04　同伴复核</h2><p>'+safe(s.debate)+'</p>'+lines(2)+'<h2>05　课后独立回答</h2><p>'+safe(l.transfer)+'</p>'+lines(3)+'<small>课堂记录不填写姓名、联系方式或个人健康信息。真实观察和模型结果请分别标记。</small>';
+  const tutor='<p>建议用 3 分钟初判、10 分钟对照、5 分钟讨论、5 分钟独立迁移。可按课堂情况调整。</p><h2>本课核对依据</h2><p>'+safe(t[3])+'</p><p>'+safe(l.counter)+'</p><h2>史料辨析</h2><p>'+safe(s.cite)+'。'+safe(s.finding)+'</p><p>'+safe(s.reason)+'</p><h2>学生若有不同解释，可以分别追问</h2>'+l.people.map((p,i)=>'<p><b>情形 '+(i+1)+'</b>　'+safe(p.hints)+' '+safe(p.follow)+'</p>').join('')+'<h2>迁移题核对</h2><p>'+safe(t[4])+'</p><h2>独立评价　 /　匿名组号 ______</h2><p>□ 证据　引用相关现象或可复核的数字，单位、条件清晰。</p><p>□ 推理　能解释为什么支持自己的判断。'+safe(t[5])+'</p><p>□ 边界　说出一个仍不能推出的结论或需要补充的条件。</p><p>□ 尚未评价　　反馈与下一问</p>'+lines(2)+'<small>保留初判与迁移原话。注明缺答，勿将缺答记作错误。课堂记录仅供形成性评价。</small>';
+  $('content').innerHTML='<div class="row noprint"><button data-sheet="student" aria-pressed="'+!teacher+'">学生观察单</button><button data-sheet="teacher" aria-pressed="'+teacher+'">教师核对页</button><button class="main" id="print">打印当前页</button></div><div class="sheet">'+head+(teacher?tutor:student)+'</div>';
+ }
+}
+document.addEventListener('click',e=>{
+ let b=e.target.closest('button');if(!b)return;
+ if(b.id==='print'){window.print();return}
+ if(b.dataset.tab){tab=b.dataset.tab;teacher=false;pick=-1}
+ else if(b.dataset.person!==undefined){pick=Number(b.dataset.person)}
+ else if(b.dataset.sheet){teacher=b.dataset.sheet==='teacher'}
+ else return;
+ paint();
+ if(b.dataset.person!==undefined)document.querySelector('.paper').scrollIntoView({block:'nearest'});
+});
+$('lesson').onchange=()=>{pick=-1;paint()};paint();
+</script>
+</body></html>

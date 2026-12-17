@@ -36,7 +36,7 @@ def main(argv=None):
             classroom.members(path)
             return subprocess.call([sys.executable, "-m", "streamlit", "run", "classroom.py",
                                     "--server.address", "127.0.0.1", "--server.port", "8511",
-                                    "--browser.gatherUsageStats", "false"], cwd=ROOT)
+                                    "--browser.gatherUsageStats", "false", "--server.fileWatcherType", "none"], cwd=ROOT)
     except FileExistsError:
         parser.error("已存在课堂，已拒绝覆盖。请运行 --run 或用 --rotate 重发单人邀请码。")
     except (OSError, sqlite3.Error):
