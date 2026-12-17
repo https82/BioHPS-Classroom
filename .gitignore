@@ -1,4 +1,7 @@
 .venv/
+.cache/
+BioHPS_local_class/
+*.sqlite3-*
 __pycache__/
 .pytest_cache/
 *.pyc

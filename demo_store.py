@@ -187,6 +187,10 @@ def report():
     story_actions=story_attempts()
     participants.update(r['student_id'] for r in participation_hps)
     participants.update(r['student_id'] for r in story_actions)
+    with database() as con:
+        has_lab=con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='inquiry_reports'").fetchone()
+        labs=con.execute("SELECT student, step FROM inquiry_reports WHERE step>0").fetchall() if has_lab else []
+    participants.update(r['student'] for r in labs)
     question_topics=Counter(r['topic'] for r in questions)
     wrong_topics=Counter(r['topic'] for r in attempts if not r['correct'])
     attempts_topics=Counter(r['topic'] for r in attempts)
@@ -203,13 +207,14 @@ def report():
         acts=[r for r in attempts if r['student_id']==sid]
         qs=[r for r in questions if r['student_id']==sid]
         students.append({'id':sid,'name':info['label'],'questions':len(qs),'attempts':len(acts),
-                         'hps_events':sum(r['student_id']==sid for r in participation_hps)+sum(r['student_id']==sid for r in story_actions),
+                         'hps_events':sum(r['student_id']==sid for r in participation_hps)+sum(r['student_id']==sid for r in story_actions)+sum(r['student']==sid for r in labs),
                          'wrong':sum(not r['correct'] for r in acts),
                          'correct':sum(bool(r['correct']) for r in acts)})
     experiments=all_experiments()
     participants.update(r['student_id'] for r in experiments)
     return {
         'experiments':len(experiments),
+        'inquiry_pending':sum(r['step'] in (2,4) for r in labs),
         'experiment_control_errors':sum(not r['controlled'] for r in experiments),
         'participants':len(participants),'questions':len(questions),
         'attempts':len(attempts),'correct':sum(bool(r['correct']) for r in attempts),
@@ -245,7 +250,7 @@ def reset_demo(confirmed=False):
         con.execute('DELETE FROM hps_events')
         con.execute('DELETE FROM story_attempts')
         names={r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        for table in ('learning_task_answers','learning_tasks','model_requests'):
+        for table in ('learning_task_answers','learning_tasks','model_requests','inquiry_reports'):
             if table in names:con.execute('DELETE FROM '+table)
 
 

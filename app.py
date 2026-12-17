@@ -172,7 +172,7 @@ def student_quick_actions(student):
     st.markdown('<div class="db-section-title db-quick-heading">快速开始学习</div>',unsafe_allow_html=True)
     destinations=[
         ('course','📘','课程学习','教材目录、知识详解和深度课程','课程学习'),
-        ('hps','🧪','科学探究','科学家实验、证据推理与动手操作','科学探究'),
+        ('hps','🧪','实验中心','初高中 94 项基本目录与 16 项拓展 · 观察、建模与复测','实验中心'),
         ('ai','💬','AI学习助手','连续提问、解释难点、即时巩固','AI学习助手'),
     ]
     for col,(theme,icon,title,subtitle,target) in zip(st.columns(3,gap='medium'),destinations):
@@ -535,14 +535,18 @@ def student_quiz(student,stage):
     st.caption(f'第 {pos+1}/{len(pool)} 题 · {q["type"]}')
     st.markdown('### '+q['question'])
     with st.form(f'answer_form_{student}_{q["id"]}'):
-        choices=['请选择答案']+q['options']
+        from inquiry.catalog import option_order
+        import secrets
+        st.session_state.setdefault('quiz_nonce',secrets.token_hex(6))
+        order=option_order(len(q['options']),st.session_state.quiz_nonce+student+q['id'])
+        choices=['请选择答案']+[q['options'][i] for i in order]
         selected=st.radio('选择答案',choices,index=0,key=f'answer_choice_{student}_{q["id"]}')
         submit=st.form_submit_button('提交并查看反馈',type='primary')
     if submit:
         if selected==choices[0]:
             st.warning('请先选择一个答案。')
         else:
-            result=add_attempt(student,q,choices.index(selected)-1)
+            result=add_attempt(student,q,order[choices.index(selected)-1])
             st.session_state[f'quiz_feedback_{student}_{q["id"]}']=result
             st.rerun()
     feedback=st.session_state.get(f'quiz_feedback_{student}_{q["id"]}')
@@ -599,6 +603,7 @@ def student_lab(student):
 
 def student_hps(student,stage):
     st.subheader('🔬 科学发现与动手探究')
+    st.button('进入实验中心　·　按课题选实验和提交报告',key='to_inquiry',on_click=set_student_page,args=('实验中心',))
     choices=['科学家与发现故事','豌豆杂交与测交','减数分裂推演','动手做对照实验'] if stage=='高中' else ['科学家与发现故事','动手做对照实验']
     method=st.radio('选择你想探索的内容',choices,horizontal=True,key=f'hps_experience_{student}_{stage}')
     if method=='豌豆杂交与测交':
@@ -613,6 +618,8 @@ def student_hps(student,stage):
 
 def student_record(student):
     st.subheader('📒 我的学习')
+    from inquiry.ui import personal_summary
+    personal_summary(student)
     from exchange_ui import render_student_exchange
     render_student_exchange(student)
     info=student_summary(student)
@@ -662,6 +669,7 @@ def teacher_dashboard():
         ('练习完成',n['attempts'],'班级累计作答次数','✓'),
         ('需要订正',n['wrong'],'当前累计错误作答','↺')]):
         with col: st.markdown(metric_html(label,value,sub,icon),unsafe_allow_html=True)
+    st.button(f"实验教学　·　{data['inquiry_pending']} 份报告等待复核或评价　→",key="ix_hub",on_click=set_teacher_page,args=('实验教学',))
     st.markdown('<div class="db-section-title">教学概览</div>',unsafe_allow_html=True)
     left,middle,right=st.columns([1.45,1.0,1],gap='medium')
     with left:
@@ -939,9 +947,10 @@ def toolbar_role_changed():
 
 # Visible, one-click route buttons replace the old "跳转页面…" selectbox.
 # All routes are real Streamlit controls (not decorative HTML links).
-STUDENT_ROUTES=('首页','课程学习','AI学习助手','章节练习','科学探究','学习档案')
-TEACHER_ROUTES=('班级学情','课后问题与任务','备课与PPT')
+STUDENT_ROUTES=('首页','课程学习','实验中心','AI学习助手','章节练习','科学探究','学习档案')
+TEACHER_ROUTES=('班级学情','实验教学','课后问题与任务','备课与PPT')
 ROUTE_LABELS={
+    '实验中心':'◉  实验中心','实验教学':'◉  实验教学',
     '首页':'⌂  首页','课程学习':'▣  课程学习','AI学习助手':'◈  AI学习助手',
     '章节练习':'✓  章节练习','科学探究':'⚗  科学探究','学习档案':'▤  学习档案',
     '班级学情':'▦  班级学情','课后问题与任务':'✎  学生问题与任务',
@@ -954,6 +963,10 @@ def direct_page_jump(target, teacher=False):
     if target not in permitted:
         return
     st.session_state['teacher_page' if teacher else 'student_page']=target
+
+
+def compact_jump():
+    direct_page_jump(st.session_state['compact_page'],st.session_state['demo_actor']=='教师')
 
 
 # Full curriculum: two stages share one interface, accounts, knowledge and AI.
@@ -1034,14 +1047,21 @@ with nav_col:
             confirm=st.checkbox('确认清空演示记录',key='db_reset_confirm')
             if st.button('清空并重新演示',key='db_reset_demo',disabled=not confirm):
                 reset_demo(confirmed=True)
+                for k in list(st.session_state):
+                    if k.startswith(('ix_', 'mendel_', 'quiz_feedback_', 'mentor_generated_')):
+                        del st.session_state[k]
                 st.success('已清空演示活动记录。')
                 st.rerun()
     st.markdown('<div class="db-sidebar-foot">从这里直接进入学习或教学功能。'
                 '顶部可以切换初中、高中和四名演示学生。</div>',unsafe_allow_html=True)
 
 with content_col:
-    # Toolbar holds ONLY utilities. Navigation lives exclusively in the left rail.
-    with st.container(border=True):
+    # At narrow widths a single select replaces the tall desktop rail.
+    with st.container(key='compact_nav'):
+        st.session_state['compact_page']=active_route
+        st.selectbox('打开工作区',nav_routes,format_func=lambda x:'探知 · BioHPS　/　'+x,
+                     key='compact_page',on_change=compact_jump,label_visibility='collapsed')
+    with st.container(border=True,key='bio_toolbar'):
         header=st.columns([1.40,1.1,2.25,.60,1.15,1.25],gap='small',vertical_alignment='center')
         with header[0]:
             st.markdown('<div class="db-toplabel">探知 · BioHPS / '
@@ -1084,11 +1104,17 @@ with content_col:
     if actor=='teacher':
         page=st.session_state['teacher_page']
         if page=='班级学情':teacher_dashboard()
+        elif page=='实验教学':
+            from inquiry.ui import teacher
+            teacher({s:info['label'] for s,info in DEMO_STUDENTS.items()})
         elif page=='课后问题与任务':teacher_questions()
         else:teacher_prepare()
     else:
         page=st.session_state['student_page']
         if page=='首页':student_landing(actor,stage)
+        elif page=='实验中心':
+            from inquiry.ui import student as lab_student
+            lab_student(actor,stage)
         elif page=='课程学习':student_course(stage,actor)
         elif page=='AI学习助手':student_ask(actor,stage)
         elif page=='章节练习':student_quiz(actor,stage)

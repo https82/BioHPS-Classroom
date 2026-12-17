@@ -36,6 +36,8 @@ def describe_event(record):
     if typ=='f2_trial':
         return label, f'观察{d.get("n",0)}株后代：高茎{d.get("high",0)}，矮茎{d.get("short",0)}；注意抽样波动', True
     if typ=='testcross':
+        if d.get('design_valid') is False:
+            return label,'亲本选择为 '+str(d.get('target',''))+'，未按测交设计运行，本次没有样本数据',False
         good=bool(d.get('prediction_correct'))
         return label, ('测交条件及比例预测合理' if good else '测交比例预测需要复习'),good
     if typ=='conclusion':

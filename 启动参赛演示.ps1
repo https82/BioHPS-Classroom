@@ -1,9 +1,6 @@
 ﻿param([switch]$Sample)
 $ErrorActionPreference = 'Stop'
 $projectRoot = $PSScriptRoot
-if (-not $projectRoot.StartsWith('F:\ai\', [System.StringComparison]::OrdinalIgnoreCase)) {
-    throw '请先将源码解压到 F:\ai 下的文件夹，再启动，避免依赖和缓存占用C盘。'
-}
 Set-Location -LiteralPath $projectRoot
 $tempRoot = Join-Path $projectRoot '.cache\temp'
 $pipRoot = Join-Path $projectRoot '.cache\pip'
@@ -39,4 +36,4 @@ if ($Sample) {
 } else {
     $env:BIOHPS_DEMO_DB = Join-Path $projectRoot 'demo_data\class_demo.sqlite'
 }
-& $pythonExe -m streamlit run (Join-Path $projectRoot 'app.py') --browser.gatherUsageStats false
+& $pythonExe -m streamlit run (Join-Path $projectRoot 'app.py') --server.address 127.0.0.1 --browser.gatherUsageStats false

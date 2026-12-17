@@ -370,3 +370,18 @@ header[data-testid="stHeader"]{background:#f6f8fc!important}
   margin: 0 !important;
   text-align: left !important;
 }
+@media(min-width:941px){
+  .st-key-compact_nav{display:none!important}
+}
+@media(max-width:940px){
+  [data-testid="stColumn"]:has(.db-workspace-nav-marker){display:none!important}
+  .st-key-bio_toolbar [data-testid="stHorizontalBlock"]{
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px!important;
+  }
+  .st-key-bio_toolbar [data-testid="stColumn"]{
+    min-width:0!important; width:100%!important; flex:none!important;
+  }
+  .st-key-bio_toolbar [data-testid="stColumn"]:is(:first-child,:nth-child(3),:nth-child(4),:nth-child(6)){display:none!important}
+  .st-key-bio_toolbar{padding:6px 8px!important;margin-bottom:0!important}
+  .st-key-compact_nav [data-testid="stSelectbox"] *{font-weight:650}
+}

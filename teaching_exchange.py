@@ -45,6 +45,48 @@ def _date(value):
         raise ValueError('日期无效') from exc
 
 
+def read_attempts(con, *, student=None, card_id=None, task_only=False):
+    """Attach task records only when owner, question and attempt all match.
+
+    This is also called before the first task is published on legacy databases.
+    Reading evidence must not initialize task tables or invalidate existing drafts.
+    """
+    conditions, args = [], []
+    if student is not None:
+        store._student_ok(student)
+        conditions.append('a.student_id=?')
+        args.append(student)
+    if card_id is not None:
+        conditions.append('a.card_id=?')
+        args.append(card_id)
+    columns = {r[1] for r in con.execute('PRAGMA table_info(learning_task_answers)')}
+    if {'reason', 'snapshot'} <= columns:
+        sql = '''SELECT a.*, r.task_row_id, r.reason, r.snapshot, r.source_attempt_id
+                 FROM attempts a LEFT JOIN (
+                    SELECT t.student_id, t.source_attempt_id, b.*
+                    FROM learning_task_answers b JOIN learning_tasks t ON t.id=b.task_row_id
+                 ) r ON r.attempt_id=a.id AND r.student_id=a.student_id
+                        AND r.question_id=a.question_id'''
+        if task_only:
+            conditions.append('r.task_row_id IS NOT NULL')
+    elif task_only:
+        return []
+    else:
+        sql = 'SELECT a.* FROM attempts a'
+    if conditions:
+        sql += ' WHERE ' + ' AND '.join(conditions)
+    return [dict(r) for r in con.execute(sql+' ORDER BY a.id', args)]
+
+
+def question_at_submission(row):
+    """Keep the wording and canonical option indices used for this answer."""
+    q = json.loads(row['snapshot']) if row.get('snapshot') else BANK.get(row['question_id'])
+    if (not q or q['id'] != row['question_id'] or q['card_id'] != row['card_id']
+            or not 0 <= row['answer_idx'] < len(q['options'])):
+        raise ValueError('存在无法核对的题目记录，请先核对题库')
+    return q
+
+
 def build_evidence(course_id, student_id=None, since='', until=''):
     """Read an exact bounded course/date scope; student export cannot select classmates."""
     course = _course(course_id)
@@ -57,12 +99,9 @@ def build_evidence(course_id, student_id=None, since='', until=''):
         day = str(row['created_at'])[:10]  # SQLite timestamps are UTC; labelled below.
         return (not since or day >= since) and (not until or day <= until)
     with store.database() as con:
-        args = [course['card_id']]
+        con.execute('BEGIN')
         own = ' AND student_id=?' if student_id else ''
-        if student_id:
-            args.append(student_id)
-        attempts = [dict(r) for r in con.execute(
-            'SELECT * FROM attempts WHERE card_id=?'+own+' ORDER BY id', args)]
+        attempts = read_attempts(con, student=student_id, card_id=course['card_id'])
         question_cards=[course['card_id']]+[k for k,v in CARD_ALIASES.items() if v==course['card_id']]
         placeholders=','.join('?' for _ in question_cards)
         questions = [dict(r) for r in con.execute(
@@ -72,17 +111,23 @@ def build_evidence(course_id, student_id=None, since='', until=''):
             'SELECT * FROM hps_events WHERE course_id=?'+own+' ORDER BY id',
             [course_id]+([student_id] if student_id else []))]
     evidence = []
+    included_attempts = {}
     for row in attempts:
         if not included(row):
             continue
-        q = BANK.get(row['question_id'])
-        if q is None or not 0 <= row['answer_idx'] < len(q['options']):
-            raise ValueError('存在无法核对的题目记录，请先核对题库')
+        q = question_at_submission(row)
+        context = {}
+        if row.get('reason'):
+            context['reason'] = row['reason']
+        source = row.get('source_attempt_id')
+        if included_attempts.get(source) == row['student_id']:
+            context['recheck_of'] = f'A-{source}'
+        included_attempts[row['id']] = row['student_id']
         evidence.append(dict(evidence_id=f'A-{row["id"]}', kind='attempt',
             learner_alias=ALIASES[row['student_id']], created_at=row['created_at'],
             question_id=q['id'], question=q['question'], options=q['options'],
             selected_answer=q['options'][row['answer_idx']], reference_answer=q['options'][q['answer']],
-            correct=bool(row['correct']), error_hint=q['error_tag']))
+            correct=bool(row['correct']), error_hint=q['error_tag'], **context))
     for row in questions:
         if included(row):
             evidence.append(dict(evidence_id=f'Q-{row["id"]}', kind='question',

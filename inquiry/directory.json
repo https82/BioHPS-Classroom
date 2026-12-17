@@ -1,0 +1,759 @@
+{
+ "edition": "中小学实验教学基本目录（2023 年版）",
+ "pdf": "https://www.ncet.edu.cn/u/cms/www/202311/241430136xjv.pdf",
+ "notice": "https://www.moe.gov.cn/jyb_xwfb/gzdt_gzdt/s5987/202311/t20231123_1091833.html",
+ "items": [
+  {
+   "id": "J01",
+   "title": "光学显微镜的使用",
+   "topic": "生物体的结构层次",
+   "page": 41,
+   "pdf_page": 44,
+   "optional": false
+  },
+  {
+   "id": "J02",
+   "title": "池塘水中的微小生物观察",
+   "topic": "生物体的结构层次",
+   "page": 41,
+   "pdf_page": 44,
+   "optional": false
+  },
+  {
+   "id": "J03",
+   "title": "植物和动物细胞临时装片（如洋葱鳞片叶表皮、人体口腔上皮）",
+   "topic": "生物体的结构层次",
+   "page": 41,
+   "pdf_page": 44,
+   "optional": false
+  },
+  {
+   "id": "J04",
+   "title": "植物与动物细胞结构模型",
+   "topic": "生物体的结构层次",
+   "page": 41,
+   "pdf_page": 44,
+   "optional": false
+  },
+  {
+   "id": "J05",
+   "title": "根尖细胞分裂永久装片观察",
+   "topic": "生物体的结构层次",
+   "page": 41,
+   "pdf_page": 44,
+   "optional": false
+  },
+  {
+   "id": "J06",
+   "title": "人体与植物的基本组织观察（如人体组织永久装片、番茄果实不同组织临时装片）",
+   "topic": "生物体的结构层次",
+   "page": 41,
+   "pdf_page": 44,
+   "optional": false
+  },
+  {
+   "id": "J07",
+   "title": "原生动物的取食、运动或趋性（如草履虫）",
+   "topic": "生物体的结构层次",
+   "page": 41,
+   "pdf_page": 44,
+   "optional": false
+  },
+  {
+   "id": "J08",
+   "title": "植物不同类群的特征比较（如藻类、苔藓植物、蕨类植物、裸子植物、被子植物）",
+   "topic": "生物的多样性",
+   "page": 41,
+   "pdf_page": 44,
+   "optional": false
+  },
+  {
+   "id": "J09",
+   "title": "动物不同类群的特征比较（如蛔虫、缢蛏、蚯蚓、蝗虫、鲫鱼、家鸽、家兔）",
+   "topic": "生物的多样性",
+   "page": 41,
+   "pdf_page": 44,
+   "optional": false
+  },
+  {
+   "id": "J10",
+   "title": "细菌菌落的培养与观察",
+   "topic": "生物的多样性",
+   "page": 41,
+   "pdf_page": 44,
+   "optional": false
+  },
+  {
+   "id": "J11",
+   "title": "酵母菌与霉菌的观察",
+   "topic": "生物的多样性",
+   "page": 41,
+   "pdf_page": 44,
+   "optional": false
+  },
+  {
+   "id": "J12",
+   "title": "环境因素与鼠妇或蚯蚓等的分布",
+   "topic": "生物与环境",
+   "page": 42,
+   "pdf_page": 45,
+   "optional": false
+  },
+  {
+   "id": "J13",
+   "title": "植被类型与环境湿度或温度的关系",
+   "topic": "生物与环境",
+   "page": 42,
+   "pdf_page": 45,
+   "optional": false
+  },
+  {
+   "id": "J14",
+   "title": "调查校园或附近池塘、农田等环境中的生物关系",
+   "topic": "生物与环境",
+   "page": 42,
+   "pdf_page": 45,
+   "optional": false
+  },
+  {
+   "id": "J15",
+   "title": "调查生态环境恶化或改善的实例",
+   "topic": "生物与环境",
+   "page": 42,
+   "pdf_page": 45,
+   "optional": false
+  },
+  {
+   "id": "J16",
+   "title": "校园绿化方案设计",
+   "topic": "生物与环境",
+   "page": 42,
+   "pdf_page": 45,
+   "optional": false
+  },
+  {
+   "id": "J17",
+   "title": "种子结构观察（如菜豆、玉米）",
+   "topic": "植物的生活",
+   "page": 42,
+   "pdf_page": 45,
+   "optional": false
+  },
+  {
+   "id": "J18",
+   "title": "根尖结构观察（如洋葱、大蒜）",
+   "topic": "植物的生活",
+   "page": 42,
+   "pdf_page": 45,
+   "optional": false
+  },
+  {
+   "id": "J19",
+   "title": "花的解剖与结构观察（如桃花、百合）",
+   "topic": "植物的生活",
+   "page": 42,
+   "pdf_page": 45,
+   "optional": false
+  },
+  {
+   "id": "J20",
+   "title": "叶片徒手切片与结构观察（如绿萝、黑藻）",
+   "topic": "植物的生活",
+   "page": 42,
+   "pdf_page": 45,
+   "optional": false
+  },
+  {
+   "id": "J21",
+   "title": "种子萌发条件探究",
+   "topic": "植物的生活",
+   "page": 42,
+   "pdf_page": 45,
+   "optional": false
+  },
+  {
+   "id": "J22",
+   "title": "常见植物的栽培与生长发育全过程观察（如向日葵、彩椒）",
+   "topic": "植物的生活",
+   "page": 42,
+   "pdf_page": 45,
+   "optional": false
+  },
+  {
+   "id": "J23",
+   "title": "植物无土栽培（如水培大蒜、沙培花生）",
+   "topic": "植物的生活",
+   "page": 42,
+   "pdf_page": 45,
+   "optional": false
+  },
+  {
+   "id": "J24",
+   "title": "光合作用的条件、原料与产物",
+   "topic": "植物的生活",
+   "page": 42,
+   "pdf_page": 45,
+   "optional": false
+  },
+  {
+   "id": "J25",
+   "title": "调查利用呼吸作用原理保存食物的措施",
+   "topic": "植物的生活",
+   "page": 42,
+   "pdf_page": 45,
+   "optional": false
+  },
+  {
+   "id": "J26",
+   "title": "唾液淀粉酶对淀粉的消化作用",
+   "topic": "人体生理与健康",
+   "page": 43,
+   "pdf_page": 46,
+   "optional": false
+  },
+  {
+   "id": "J27",
+   "title": "不同食物的能量比较（如薯条、花生）",
+   "topic": "人体生理与健康",
+   "page": 43,
+   "pdf_page": 46,
+   "optional": false
+  },
+  {
+   "id": "J28",
+   "title": "合理膳食计划制订",
+   "topic": "人体生理与健康",
+   "page": 43,
+   "pdf_page": 46,
+   "optional": false
+  },
+  {
+   "id": "J29",
+   "title": "血涂片永久装片观察",
+   "topic": "人体生理与健康",
+   "page": 43,
+   "pdf_page": 46,
+   "optional": false
+  },
+  {
+   "id": "J30",
+   "title": "小鱼尾鳍的血液流动观察",
+   "topic": "人体生理与健康",
+   "page": 43,
+   "pdf_page": 46,
+   "optional": false
+  },
+  {
+   "id": "J31",
+   "title": "哺乳动物心脏的形态与结构观察",
+   "topic": "人体生理与健康",
+   "page": 43,
+   "pdf_page": 46,
+   "optional": false
+  },
+  {
+   "id": "J32",
+   "title": "模拟急救实践（人工呼吸、心肺复苏和包扎止血）",
+   "topic": "人体生理与健康",
+   "page": 43,
+   "pdf_page": 46,
+   "optional": false
+  },
+  {
+   "id": "J33",
+   "title": "呼出气体中二氧化碳含量的比较与验证",
+   "topic": "人体生理与健康",
+   "page": 43,
+   "pdf_page": 46,
+   "optional": false
+  },
+  {
+   "id": "J34",
+   "title": "模拟吸气和呼气时胸廓及肺的变化",
+   "topic": "人体生理与健康",
+   "page": 43,
+   "pdf_page": 46,
+   "optional": false
+  },
+  {
+   "id": "J35",
+   "title": "哺乳动物肾脏的形态与结构观察",
+   "topic": "人体生理与健康",
+   "page": 43,
+   "pdf_page": 46,
+   "optional": false
+  },
+  {
+   "id": "J36",
+   "title": "小鼠肾脏纵切永久装片观察",
+   "topic": "人体生理与健康",
+   "page": 43,
+   "pdf_page": 46,
+   "optional": false
+  },
+  {
+   "id": "J37",
+   "title": "人或动物的反射观察（如膝跳、缩手、眨眼、唾液分泌）",
+   "topic": "人体生理与健康",
+   "page": 43,
+   "pdf_page": 46,
+   "optional": false
+  },
+  {
+   "id": "J38",
+   "title": "脊椎动物的肌肉、骨骼及关节结构观察（如鸡翅、羊腿骨）",
+   "topic": "人体生理与健康",
+   "page": 43,
+   "pdf_page": 46,
+   "optional": false
+  },
+  {
+   "id": "J39",
+   "title": "酒精对水蚤心率或成活率的影响",
+   "topic": "人体生理与健康",
+   "page": 43,
+   "pdf_page": 46,
+   "optional": false
+  },
+  {
+   "id": "J40",
+   "title": "当地传染病的发生与预防措施调查",
+   "topic": "人体生理与健康",
+   "page": 44,
+   "pdf_page": 47,
+   "optional": false
+  },
+  {
+   "id": "J41",
+   "title": "社区传染病预防科普海报设计与制作",
+   "topic": "人体生理与健康",
+   "page": 44,
+   "pdf_page": 47,
+   "optional": false
+  },
+  {
+   "id": "J42",
+   "title": "鸡卵结构观察",
+   "topic": "遗传与进化",
+   "page": 44,
+   "pdf_page": 47,
+   "optional": false
+  },
+  {
+   "id": "J43",
+   "title": "人的性别决定模拟",
+   "topic": "遗传与进化",
+   "page": 44,
+   "pdf_page": 47,
+   "optional": false
+  },
+  {
+   "id": "J44",
+   "title": "遗传性状的显隐性形成模拟",
+   "topic": "遗传与进化",
+   "page": 44,
+   "pdf_page": 47,
+   "optional": false
+  },
+  {
+   "id": "J45",
+   "title": "植物果实性状差异探究（如玉米果穗、花生果实）",
+   "topic": "遗传与进化",
+   "page": 44,
+   "pdf_page": 47,
+   "optional": false
+  },
+  {
+   "id": "J46",
+   "title": "保护色形成过程的模拟",
+   "topic": "遗传与进化",
+   "page": 44,
+   "pdf_page": 47,
+   "optional": false
+  },
+  {
+   "id": "J47",
+   "title": "可调节眼球成像模型制作",
+   "topic": "生物学与社会·跨学科实践",
+   "page": 45,
+   "pdf_page": 48,
+   "optional": true
+  },
+  {
+   "id": "J48",
+   "title": "吸烟危害健康的模拟装置制作",
+   "topic": "生物学与社会·跨学科实践",
+   "page": 45,
+   "pdf_page": 48,
+   "optional": true
+  },
+  {
+   "id": "J49",
+   "title": "稳定生态瓶的设计与制作",
+   "topic": "生物学与社会·跨学科实践",
+   "page": 45,
+   "pdf_page": 48,
+   "optional": true
+  },
+  {
+   "id": "J50",
+   "title": "植物栽培所需的物理与化学环境条件",
+   "topic": "生物学与社会·跨学科实践",
+   "page": 45,
+   "pdf_page": 48,
+   "optional": true
+  },
+  {
+   "id": "J51",
+   "title": "生物和非生物因素对扦插植物成活的影响",
+   "topic": "生物学与社会·跨学科实践",
+   "page": 45,
+   "pdf_page": 48,
+   "optional": true
+  },
+  {
+   "id": "J52",
+   "title": "家蚕的饲养及生殖、发育观察",
+   "topic": "生物学与社会·跨学科实践",
+   "page": 45,
+   "pdf_page": 48,
+   "optional": true
+  },
+  {
+   "id": "J53",
+   "title": "水族箱制作与热带鱼饲养",
+   "topic": "生物学与社会·跨学科实践",
+   "page": 45,
+   "pdf_page": 48,
+   "optional": true
+  },
+  {
+   "id": "J54",
+   "title": "当地面包酵母菌种与发酵效果比较",
+   "topic": "生物学与社会·跨学科实践",
+   "page": 45,
+   "pdf_page": 48,
+   "optional": true
+  },
+  {
+   "id": "J55",
+   "title": "酸奶制作与简单装置设计",
+   "topic": "生物学与社会·跨学科实践",
+   "page": 45,
+   "pdf_page": 48,
+   "optional": true
+  },
+  {
+   "id": "J56",
+   "title": "泡菜制作与亚硝酸盐浓度影响因素",
+   "topic": "生物学与社会·跨学科实践",
+   "page": 45,
+   "pdf_page": 48,
+   "optional": true
+  },
+  {
+   "id": "H01",
+   "title": "生物组织中的营养物质检测（糖类、脂肪与蛋白质）",
+   "topic": "必修一 分子与细胞",
+   "page": 70,
+   "pdf_page": 73,
+   "optional": false
+  },
+  {
+   "id": "H02",
+   "title": "生物膜结构模型制作",
+   "topic": "必修一 分子与细胞",
+   "page": 70,
+   "pdf_page": 73,
+   "optional": false
+  },
+  {
+   "id": "H03",
+   "title": "叶绿体形态与胞质流动观察",
+   "topic": "必修一 分子与细胞",
+   "page": 70,
+   "pdf_page": 73,
+   "optional": false
+  },
+  {
+   "id": "H04",
+   "title": "高倍显微镜下的多种细胞",
+   "topic": "必修一 分子与细胞",
+   "page": 70,
+   "pdf_page": 73,
+   "optional": false
+  },
+  {
+   "id": "H05",
+   "title": "真核细胞三维建模",
+   "topic": "必修一 分子与细胞",
+   "page": 70,
+   "pdf_page": 73,
+   "optional": false
+  },
+  {
+   "id": "H06",
+   "title": "利用模型探究膜的通透性",
+   "topic": "必修一 分子与细胞",
+   "page": 70,
+   "pdf_page": 73,
+   "optional": false
+  },
+  {
+   "id": "H07",
+   "title": "植物细胞质壁分离与复原观察",
+   "topic": "必修一 分子与细胞",
+   "page": 70,
+   "pdf_page": 73,
+   "optional": false
+  },
+  {
+   "id": "H08",
+   "title": "酶的性质和酶活性影响因素",
+   "topic": "必修一 分子与细胞",
+   "page": 70,
+   "pdf_page": 73,
+   "optional": false
+  },
+  {
+   "id": "H09",
+   "title": "叶绿体色素提取及分离",
+   "topic": "必修一 分子与细胞",
+   "page": 70,
+   "pdf_page": 73,
+   "optional": false
+  },
+  {
+   "id": "H10",
+   "title": "光合作用强度与环境因素",
+   "topic": "必修一 分子与细胞",
+   "page": 70,
+   "pdf_page": 73,
+   "optional": false
+  },
+  {
+   "id": "H11",
+   "title": "酵母菌的呼吸方式探究",
+   "topic": "必修一 分子与细胞",
+   "page": 70,
+   "pdf_page": 73,
+   "optional": false
+  },
+  {
+   "id": "H12",
+   "title": "根尖有丝分裂临时装片制作与观察",
+   "topic": "必修一 分子与细胞",
+   "page": 70,
+   "pdf_page": 73,
+   "optional": false
+  },
+  {
+   "id": "H13",
+   "title": "DNA 双螺旋结构建模",
+   "topic": "必修二 遗传与进化",
+   "page": 71,
+   "pdf_page": 74,
+   "optional": false
+  },
+  {
+   "id": "H14",
+   "title": "动植物减数分裂装片观察",
+   "topic": "必修二 遗传与进化",
+   "page": 71,
+   "pdf_page": 74,
+   "optional": false
+  },
+  {
+   "id": "H15",
+   "title": "减数分裂中染色体的模型推演",
+   "topic": "必修二 遗传与进化",
+   "page": 71,
+   "pdf_page": 74,
+   "optional": false
+  },
+  {
+   "id": "H16",
+   "title": "动植物性状分离的杂交模拟",
+   "topic": "必修二 遗传与进化",
+   "page": 71,
+   "pdf_page": 74,
+   "optional": false
+  },
+  {
+   "id": "H17",
+   "title": "常见人类遗传病调查与预防讨论",
+   "topic": "必修二 遗传与进化",
+   "page": 71,
+   "pdf_page": 74,
+   "optional": false
+  },
+  {
+   "id": "H18",
+   "title": "自然选择改变基因频率的数学模拟",
+   "topic": "必修二 遗传与进化",
+   "page": 71,
+   "pdf_page": 74,
+   "optional": false
+  },
+  {
+   "id": "H19",
+   "title": "抗生素与细菌群体的选择现象",
+   "topic": "必修二 遗传与进化",
+   "page": 71,
+   "pdf_page": 74,
+   "optional": false
+  },
+  {
+   "id": "H20",
+   "title": "血液分层观察",
+   "topic": "选择性必修一 稳态与调节",
+   "page": 71,
+   "pdf_page": 74,
+   "optional": false
+  },
+  {
+   "id": "H21",
+   "title": "清水、缓冲液与体液的 pH 稳定性比较",
+   "topic": "选择性必修一 稳态与调节",
+   "page": 71,
+   "pdf_page": 74,
+   "optional": false
+  },
+  {
+   "id": "H22",
+   "title": "植物生长调节剂与扦插枝条生根",
+   "topic": "选择性必修一 稳态与调节",
+   "page": 71,
+   "pdf_page": 74,
+   "optional": false
+  },
+  {
+   "id": "H23",
+   "title": "乙烯利与水果成熟",
+   "topic": "选择性必修一 稳态与调节",
+   "page": 71,
+   "pdf_page": 74,
+   "optional": false
+  },
+  {
+   "id": "H24",
+   "title": "草地生物种群密度调查",
+   "topic": "选择性必修二 生物与环境",
+   "page": 72,
+   "pdf_page": 75,
+   "optional": false
+  },
+  {
+   "id": "H25",
+   "title": "培养液中酵母种群的数量变化",
+   "topic": "选择性必修二 生物与环境",
+   "page": 72,
+   "pdf_page": 75,
+   "optional": false
+  },
+  {
+   "id": "H26",
+   "title": "土壤动物类群丰富度",
+   "topic": "选择性必修二 生物与环境",
+   "page": 72,
+   "pdf_page": 75,
+   "optional": false
+  },
+  {
+   "id": "H27",
+   "title": "身边生态系统的能量流动调查",
+   "topic": "选择性必修二 生物与环境",
+   "page": 72,
+   "pdf_page": 75,
+   "optional": false
+  },
+  {
+   "id": "H28",
+   "title": "土壤微生物参与分解的证据",
+   "topic": "选择性必修二 生物与环境",
+   "page": 72,
+   "pdf_page": 75,
+   "optional": false
+  },
+  {
+   "id": "H29",
+   "title": "封闭生态瓶（缸）的设计与稳定性观察",
+   "topic": "选择性必修二 生物与环境",
+   "page": 72,
+   "pdf_page": 75,
+   "optional": false
+  },
+  {
+   "id": "H30",
+   "title": "本地环境问题调查与保护行动",
+   "topic": "选择性必修二 生物与环境",
+   "page": 72,
+   "pdf_page": 75,
+   "optional": false
+  },
+  {
+   "id": "H31",
+   "title": "人工生态系统参观",
+   "topic": "选择性必修二 生物与环境",
+   "page": 72,
+   "pdf_page": 75,
+   "optional": false
+  },
+  {
+   "id": "H32",
+   "title": "酵母菌分离、纯化的概念和证据",
+   "topic": "选择性必修三 生物技术与工程",
+   "page": 72,
+   "pdf_page": 75,
+   "optional": false
+  },
+  {
+   "id": "H33",
+   "title": "土壤中分解尿素的细菌分离与计数的证据边界",
+   "topic": "选择性必修三 生物技术与工程",
+   "page": 72,
+   "pdf_page": 75,
+   "optional": false
+  },
+  {
+   "id": "H34",
+   "title": "乳酸发酵食品（酸奶或泡菜）",
+   "topic": "选择性必修三 生物技术与工程",
+   "page": 72,
+   "pdf_page": 75,
+   "optional": false
+  },
+  {
+   "id": "H35",
+   "title": "酵母菌、醋酸菌与果酒、果醋",
+   "topic": "选择性必修三 生物技术与工程",
+   "page": 72,
+   "pdf_page": 75,
+   "optional": false
+  },
+  {
+   "id": "H36",
+   "title": "植物组织培养与幼苗",
+   "topic": "选择性必修三 生物技术与工程",
+   "page": 73,
+   "pdf_page": 76,
+   "optional": false
+  },
+  {
+   "id": "H37",
+   "title": "DNA 粗提取和鉴定的证据",
+   "topic": "选择性必修三 生物技术与工程",
+   "page": 73,
+   "pdf_page": 76,
+   "optional": false
+  },
+  {
+   "id": "H38",
+   "title": "DNA 片段扩增和鉴定的证据",
+   "topic": "选择性必修三 生物技术与工程",
+   "page": 73,
+   "pdf_page": 76,
+   "optional": false
+  }
+ ]
+}

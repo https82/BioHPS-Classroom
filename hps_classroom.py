@@ -114,19 +114,26 @@ def show_lesson_text(lesson):
 
 def mendel_lab(student):
     course='B2-S01';prefix=f'mendel_{student}'
+    def discard_observations():
+        for part in ('_f2','_testresult','_reason','_note'):
+            st.session_state.pop(prefix+part,None)
     st.markdown('#### 虚拟实验 · 豌豆杂交与测交')
     st.write('选择亲本、完成授粉操作，**先预测，再取样观察**。你可以重做实验，比较不同样本量的结果。')
     with st.expander('亲本选择和人工授粉',expanded=True):
         with st.form(prefix+'_pollination'):
             a,b=st.columns(2)
-            with a:female=st.selectbox('母本基因型',['AA','aa','Aa'],key=prefix+'_female')
-            with b:male=st.selectbox('父本基因型',['aa','AA','Aa'],key=prefix+'_male')
+            with a:female=st.selectbox('母本基因型',['AA','aa','Aa'],index=None,key=prefix+'_female')
+            with b:male=st.selectbox('父本基因型',['aa','AA','Aa'],index=None,key=prefix+'_male')
             procedure=st.radio('人工杂交的合理操作顺序',[
                 '去雄（花药成熟前）→套袋→授粉→再套袋、标记',
                 '授粉→去雄→套袋→标记',
-                '套袋→观察→去雄→不再授粉'],key=prefix+'_procedure')
+                '套袋→观察→去雄→不再授粉'],index=None,key=prefix+'_procedure')
             submitted=st.form_submit_button('完成亲本选择和操作',type='primary')
         if submitted:
+            discard_observations()
+            if not all((female,male,procedure)):
+                st.warning('请独立选择亲本和操作顺序。')
+                return
             good=(female,male) in (('AA','aa'),('aa','AA')) and procedure.startswith('去雄')
             add_hps_event(student,course,'pollination',{'female':female,'male':male,'procedure':procedure,'correct':good})
             st.session_state[prefix+'_pollination_ok']=good
@@ -140,10 +147,14 @@ def mendel_lab(student):
     with st.form(prefix+'_predict'):
         hypothesis=st.radio('关于F₁的合理假说',[
             'a仍存在于Aa中，但在完全显性条件下未表现',
-            'a在F₁已经消失','F₁没有遗传因子'],key=prefix+'_hypothesis')
-        predicted=st.radio('Aa自交后，F₂高茎:矮茎的理论预测是？',['3:1','1:1','全部高茎'],key=prefix+'_expected')
+            'a在F₁已经消失','F₁没有遗传因子'],index=None,key=prefix+'_hypothesis')
+        predicted=st.radio('Aa自交后，F₂高茎:矮茎的理论预测是？',['3:1','1:1','全部高茎'],index=None,key=prefix+'_expected')
         do=st.form_submit_button('保存我的预测')
     if do:
+        discard_observations()
+        if not hypothesis or not predicted:
+            st.warning('请先提出假说并选择理论预测。')
+            return
         sound=(hypothesis.startswith('a仍') and predicted=='3:1')
         add_hps_event(student,course,'prediction',{'hypothesis':hypothesis,'predicted':predicted,'sound':sound})
         st.session_state[prefix+'_f1_done']=True
@@ -174,14 +185,21 @@ def mendel_lab(student):
     st.divider()
     st.markdown('#### 设计测交，检验配子假说')
     with st.form(prefix+'_testcross'):
-        target=st.selectbox('F₁ Aa应该与谁测交？',['aa','Aa','AA'],key=prefix+'_target')
-        prediction=st.radio('你预期的测交表现型比例是？',['1:1','3:1','全部高茎'],key=prefix+'_testprediction')
+        target=st.selectbox('F₁ Aa应该与谁测交？',['aa','Aa','AA'],index=None,key=prefix+'_target')
+        prediction=st.radio('你预期的测交表现型比例是？',['1:1','3:1','全部高茎'],index=None,key=prefix+'_testprediction')
         n=st.select_slider('测交后代数',[16,64,256,1024],value=64,key=prefix+'_test_n')
         seed=st.number_input('测交试验编号',min_value=1,max_value=1000000,value=55,step=1,key=prefix+'_testseed')
         run=st.form_submit_button('运行测交并保存证据',type='primary')
     if run:
+        for part in ('_testresult','_reason','_note'):
+            st.session_state.pop(prefix+part,None)
+        if not target or not prediction:
+            st.warning('请先选择测交亲本和预测比例。')
+            return
         good=(target=='aa' and prediction=='1:1')
         if target!='aa':
+            add_hps_event(student,course,'testcross',{'target':target,'prediction':prediction,
+                'prediction_correct':False,'design_valid':False,'ran':False})
             st.warning('所选亲本不是隐性纯合体；这次不能当作检验Aa配子比例的标准测交。请重新选择。')
         else:
             result=simulate_cross('Aa',target,int(n),int(seed))
@@ -194,15 +212,18 @@ def mendel_lab(student):
     if trial:
         st.write(f'测交本轮观察：高茎{trial["phenotypes"]["高茎"]}、矮茎{trial["phenotypes"]["矮茎"]}；理论比1:1。')
         with st.form(prefix+'_conclude'):
-            reasoning=st.radio('观察到42:38一类略偏离1:1的情况，最合理的判断是？',[
+            high,short=trial['phenotypes']['高茎'],trial['phenotypes']['矮茎']
+            reasoning=st.radio(f'本轮共 {trial["n"]} 株，高茎 {high}、矮茎 {short}。怎样解释这组数据？',[
                 '有限样本可能出现随机波动，应结合样本量和重复试验评价',
                 '只要不精确1:1，就说明分离定律完全错误',
-                '用一株后代即可确定所有遗传规律'],key=prefix+'_reason')
+                '用一株后代即可确定所有遗传规律'],index=None,key=prefix+'_reason')
             note=st.text_area('我的证据小结（观察到什么、怎样解释、还有什么局限）',max_chars=500,key=prefix+'_note')
             confirm=st.form_submit_button('提交科学探究报告',type='primary')
         if confirm:
+            if not reasoning:st.warning('请先选择你的判断。');return
             sound=reasoning.startswith('有限样本')
-            add_hps_event(student,course,'conclusion',{'sound':sound,'reasoning':reasoning,'note':note.strip()[:500]})
+            add_hps_event(student,course,'conclusion',{'sound':sound,'reasoning':reasoning,'note':note.strip()[:500],
+                        'n':trial['n'],'high':high,'short':short,'seed':trial['seed']})
             if sound:st.success('已记录你的证据推理，继续尝试调整样本量或完成章节练习。')
             else:st.warning('已记录你的判断。建议先比较16株与256株的观察波动，再重新解释。')
     with st.expander('虚拟实验的依据与适用范围'):
@@ -262,13 +283,15 @@ def flagship_quiz(student,slug):
     q=selected
     st.markdown('**'+q['question']+'**')
     with st.form('flag_form_'+student+'_'+q['id']):
-        opts=['请选择']+q['options']
+        from inquiry.catalog import option_order
+        order=option_order(len(q['options']),student+q['id'])
+        opts=['请选择']+[q['options'][i] for i in order]
         answer=st.radio('我的答案',opts,key='flag_option_'+student+'_'+q['id'])
         submit=st.form_submit_button('提交并保存答题',type='primary')
     if submit:
         if answer=='请选择':st.warning('请选择一个答案。')
         else:
-            result=add_attempt(student,q,opts.index(answer)-1)
+            result=add_attempt(student,q,order[opts.index(answer)-1])
             st.session_state['flag_feedback_'+student+'_'+q['id']]=result
             st.rerun()
     if 'flag_feedback_'+student+'_'+q['id'] in st.session_state:

@@ -1,16 +1,41 @@
 """Independent student and mentor work areas, joined only by explicit demo evidence/tasks."""
+import random
+
 import streamlit as st
 from question_bank import BANK
 import demo_store as store
 from lesson_planner import plan_markdown,pptx_bytes
 from teaching_exchange import (COURSES,build_evidence,json_text,evidence_markdown,
     validate_plan,plan_template,as_lesson,task_card,validate_task)
-from collaboration_store import (student_tasks,submit_task_answer,publish_task,task_progress,reserve_request)
+from collaboration_store import (student_tasks, submit_task_answer, publish_task, task_progress,
+    reserve_request, import_task, recheck_choices, publish_recheck, REASON_MAX)
 from service import config_status,provider_name
 
 
 def _selection(prefix):
     return st.selectbox('选择专题',list(COURSES),format_func=lambda x:COURSES[x]['topic'],key=prefix+'_course')
+
+
+def _task_kind(task):
+    if task['source_attempt_id'] is not None:
+        return '复测'
+    return '自行导入' if task['origin'] == 'import' else '导师发布'
+
+
+def _question_label(qid):
+    return qid + ' · ' + BANK[qid]['question']
+
+
+def _student_label(sid):
+    return store.DEMO_STUDENTS[sid]['label']
+
+
+def _publish_notice(added):
+    if added:
+        st.session_state['mentor_task_notice'] = f'已向 {added} 位学生发布任务。学生可在学习档案中作答。'
+        st.rerun()
+    else:
+        st.info('该任务已在学生工作区，无需重复发布。')
 
 
 def render_student_exchange(student):
@@ -20,24 +45,37 @@ def render_student_exchange(student):
     for task in tasks:
         card=task['card']
         done=len(task['answers']);total=len(card['question_ids'])
-        with st.expander(f'{card["topic"]} · 已完成 {done}/{total}',expanded=done<total):
-            st.write(card['instructions'])
+        with st.expander(f'{_task_kind(task)} · {card["topic"]} · 已完成 {done}/{total}',expanded=done<total):
+            st.text(card['instructions'])
             for qid in card['question_ids']:
                 q=BANK[qid];key=f'published_task_{student}_{task["id"]}_{qid}'
                 result=task['answers'].get(qid)
+                if result:
+                    q = result['question']
                 st.write(q['question'])
                 if result is None:
+                    # Shuffle display positions only. Answers are always saved under the canonical index.
+                    indices = list(range(len(q['options'])))
+                    random.Random(key).shuffle(indices)
                     with st.form(key):
-                        answer=st.radio('选择答案',range(len(q['options'])),format_func=lambda i,q=q:q['options'][i],
+                        answer=st.radio('选择答案',indices,format_func=lambda i,q=q:q['options'][i],
                                         index=None,key=key+'_choice')
+                        reason = st.text_area('你为什么这样选？（选填）', max_chars=REASON_MAX,
+                            key=key+'_reason', placeholder='写下支持你判断的观察或推理，请勿填写个人信息。')
                         submitted=st.form_submit_button('提交本题')
                     if submitted:
                         if answer is None:st.info('请先选择答案')
                         else:
-                            submit_task_answer(student,task['id'],qid,answer)
-                            st.rerun()
+                            try:
+                                submit_task_answer(student,task['id'],qid,answer,reason)
+                            except ValueError as exc:
+                                st.warning(str(exc))
+                            else:
+                                st.rerun()
                 else:
                     st.caption('我的选择：'+q['options'][result['answer_idx']])
+                    if result['reason']:
+                        st.text('我的理由　'+result['reason'])
                     (st.success if result['correct'] else st.info)('回答正确' if result['correct'] else '请对照解析订正')
                     st.write(q['explanation'])
             st.caption('任务作答自动保存在自己的学习记录中，导师刷新后可查看。')
@@ -54,26 +92,139 @@ def render_student_exchange(student):
             card=validate_task(upload.getvalue())
         except (ValueError,UnicodeError) as exc:
             st.warning(str(exc));return
-        st.markdown('**'+card['topic']+' · 导师任务**')
-        st.write(card['instructions'])
+        st.markdown('**'+card['topic']+' · 导入预览**')
+        st.text(card['instructions'])
+        if any(t['task_id']==card['task_id'] for t in tasks):
+            st.info('该任务已在上方列表，请直接查看或作答。')
+        elif st.button('加入我的任务列表', key=f'import_task_{student}_{card["task_id"]}'):
+            import_task(student, card)
+            st.rerun()
+
+
+def _review_answer(answer):
+    q = answer['question']
+    st.caption(f'A-{answer["attempt_id"]} · {q["id"]} · {answer["created_at"][:19].replace("T", " ")} UTC')
+    st.write(q['question'])
+    st.write('学生选择　' + q['options'][answer['answer_idx']])
+    if answer['reason']:
+        st.text('学生原话　' + answer['reason'])
+    else:
+        st.caption('未填理由。可先追问学生依据了哪些信息。')
+    verdict = '选择正确' if answer['correct'] else '选择有误'
+    st.caption(verdict + '　·　参考答案　' + q['options'][q['answer']])
+
+
+def _recheck_form(student, answer, choices):
+    attempt_id = answer['attempt_id']
+    key = f'recheck_{student}_{attempt_id}'
+    if not choices:
+        st.caption('本专题暂无尚未分配且未作答的新题。')
+        return
+    with st.form(key):
+        qid = st.selectbox('选择一道本专题新题', choices, index=None,
+                           format_func=_question_label, key=key+'_question')
+        note = st.text_area('写给学生的追问', max_chars=500, key=key+'_note',
+                            placeholder='请结合学生的原话，明确希望对方再解释哪一步。')
+        submitted = st.form_submit_button(f'确认并仅发给{_student_label(student)}')
+    if submitted:
+        if not qid or not note.strip():
+            st.warning('请先选择新题并填写追问。')
+            return
+        try:
+            _publish_notice(publish_recheck(student, attempt_id, qid, note))
+        except ValueError as exc:
+            st.warning(str(exc))
+
+
+def render_task_reviews():
+    """Task history is independent from the current AI draft or evidence date window."""
+    notice = st.session_state.pop('mentor_task_notice', None)
+    if notice:
+        st.success(notice)
+    progress = task_progress()
+    with st.expander('已发布任务进度与复测', expanded=bool(progress)):
+        st.button('刷新任务记录', key='refresh_mentor_tasks')
+        if not progress:
+            st.caption('暂无任务。可直接选题发布，或在备课审核后发送练习。')
+            return
+        st.caption('本区展示全部日期的任务，包含单独标记的学生自行导入记录。下方备课筛选不影响本区。')
+        st.dataframe([{'学生':_student_label(t['student_id']), '专题':t['topic'],
+                       '来源':_task_kind(t), '已作答':t['answered'], '任务题数':t['total'],
+                       '任务编号':t['id']} for t in progress], hide_index=True)
+        students = list(dict.fromkeys(t['student_id'] for t in progress))
+        student = st.selectbox('按学生复核', students, format_func=_student_label, key='review_student')
+        tasks = student_tasks(student)
+        if not tasks:
+            st.caption('记录已更新，请刷新任务列表。')
+            return
+        by_id = {t['id']: t for t in tasks}
+        def label(row_id):
+            task = by_id[row_id]
+            card = task['card']
+            return f'#{row_id}　{card["topic"]} · {_task_kind(task)} · {len(task["answers"])}/{len(card["question_ids"])}'
+        selected = st.selectbox('查看任务', list(by_id), format_func=label, key='review_task_'+student)
+        task = by_id[selected]
+        card = task['card']
+        st.text('任务说明　' + card['instructions'])
+        answers = {a['attempt_id']:a for t in tasks for a in t['answers'].values()}
+        followups = {t['source_attempt_id']:t for t in tasks if t['source_attempt_id'] is not None}
+        choices = recheck_choices(student, card['course_id'])
+        st.caption('选项对错只说明本次选择。请对照原话复核推理，换题后的表现还需结合题目难度判断。')
         for qid in card['question_ids']:
-            q=BANK[qid];key=f'mentor_task_{student}_{card["task_id"]}_{qid}'
-            with st.form(key):
-                st.write(q['question'])
-                answer=st.radio('选择答案',range(len(q['options'])),format_func=lambda i,q=q:q['options'][i],
-                                index=None,key=key+'_choice')
-                submitted=st.form_submit_button('提交本题')
-            if submitted:
-                if answer is None:st.info('请先选择答案')
-                else:st.session_state[key+'_result']=store.add_attempt(student,q,answer)
-            if key+'_result' in st.session_state:
-                result=st.session_state[key+'_result']
-                (st.success if result['correct'] else st.info)('回答正确' if result['correct'] else '本题需要订正')
-                st.write(q['explanation'])
-                st.caption('作答已进入当前演示身份的学习记录，导师可重新导出查看。')
+            current = task['answers'].get(qid)
+            previous = answers.get(task['source_attempt_id'])
+            with st.container(border=True):
+                if previous:
+                    st.markdown('**原答**')
+                    _review_answer(previous)
+                    st.markdown('**复测**')
+                if not current:
+                    st.write(BANK[qid]['question'])
+                    st.caption('等待学生作答')
+                    continue
+                _review_answer(current)
+                followup = followups.get(current['attempt_id'])
+                if followup:
+                    st.markdown(f'**复测 · 任务 #{followup["id"]}**')
+                    st.text(followup['card']['instructions'])
+                    target = followup['card']['question_ids'][0]
+                    if target in followup['answers']:
+                        _review_answer(followup['answers'][target])
+                    else:
+                        st.write(BANK[target]['question'])
+                        st.caption('复测已发出，等待学生作答。')
+                else:
+                    with st.expander('编辑追问并发一道新题'):
+                        _recheck_form(student, current, choices)
+
+
+def _manual_task():
+    with st.expander('直接选题发布任务'):
+        course = _selection('manual_task')
+        qids = [qid for qid,q in BANK.items() if q['card_id']==COURSES[course]['card_id']]
+        with st.form('manual_task_form_'+course):
+            selected = st.multiselect('选择 1 至 8 题', qids, max_selections=8,
+                                      format_func=_question_label, key='manual_questions_'+course)
+            prompt = st.text_area('本次任务说明', max_chars=500, key='manual_prompt_'+course,
+                                  placeholder='请写出支持你选择的证据或推理过程。')
+            recipients = st.multiselect('指定接收学生', list(store.DEMO_STUDENTS),
+                                        format_func=_student_label, key='manual_recipients_'+course)
+            submit = st.form_submit_button('确认题目和接收人并发布')
+        if submit:
+            if not selected or not recipients or not prompt.strip():
+                st.warning('请先选择题目、填写任务说明并指定接收学生。')
+                return
+            plan = dict(course_id=course, topic=COURSES[course]['topic'],
+                        recommended_question_ids=selected)
+            try:
+                _publish_notice(publish_task(task_card(plan, prompt), recipients))
+            except ValueError as exc:
+                st.warning(str(exc))
 
 
 def render_mentor_exchange():
+    render_task_reviews()
+    _manual_task()
     with st.expander('师生协同：学情分析、导师备课与课件',expanded=True):
         st.caption('在当前工作区直接使用'+provider_name()+'分析专题记录。生成后由导师审核、编辑和发布任务。')
         course=_selection('mentor_exchange')
@@ -172,12 +323,6 @@ def render_mentor_exchange():
                 default=list(store.DEMO_STUDENTS),format_func=lambda s:store.DEMO_STUDENTS[s]['label'],key='task_recipients_'+revision)
             if st.button('发布到学生工作区',type='primary',key='publish_task_'+revision):
                 try:
-                    added=publish_task(card,recipients)
-                    st.success(f'已发布到{added}个学生工作区。学生在学习档案中可直接看到并作答。' if added else '相同任务已发布，无需重复发布。')
+                    _publish_notice(publish_task(card,recipients))
                 except ValueError as exc:st.warning(str(exc))
             st.caption('学生任务不带班级原始记录或参考答案。新作答会自动进入导师学情。')
-        progress=task_progress()
-        if progress:
-            st.markdown('**已发布任务进度**')
-            st.dataframe([{'学生':store.DEMO_STUDENTS[t['student_id']]['label'],'专题':t['topic'],
-                '已作答':t['answered'],'任务题数':t['total']} for t in progress],hide_index=True)

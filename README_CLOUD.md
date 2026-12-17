@@ -1,4 +1,6 @@
-# BioHPS V10.12 · Streamlit Cloud 发布文件
+# BioHPS 实验中心 · Streamlit Cloud 发布文件
+
+公开参赛展示的入口为 `app.py`。必须保留整个 `inquiry/` 目录和其中的数据文件。不要将本机匿名班级的 `classroom.py` 作为公开入口。云端演示数据可能随实例重建而丢失，请使用虚构记录。
 
 本压缩包的根目录即为 GitHub 仓库根目录：`app.py` 必须位于根目录，不要把整个 ZIP 上传到仓库作为单个文件，也不要再套一层目录。
 
