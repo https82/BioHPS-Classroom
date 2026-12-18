@@ -10,7 +10,7 @@ from . import probe as p
 from . import probe_paper as paper
 from . import probe_stats as stats
 from .practice import FOCUS, recommendation
-from .probe_kit import kit, EXAMPLE
+from .probe_kit import kit, EXAMPLES, DISCUSSION, TARGETS
 from .present import e
 from .workbook import LESSONS, workbook
 
@@ -144,17 +144,18 @@ def _criteria(case, item):
 
 def _demo():
     """Only marks entered by the person trying the example are counted."""
-    st.info('这里是虚构的草地调查练习。你可以混评两份解释，再看它们的先后顺序。评阅结果只在本次页面会话中保留。')
-    code = st.selectbox('选择要下载的课题', COURSES, format_func=_title, key='pb_demo_download')
+    st.caption('选择一课，先评两份虚构回答，再揭晓顺序。切换课题时保留已保存的判断，仅限当前会话。')
+    code = st.selectbox('选择试评和下载的课题', list(TARGETS), format_func=_title, key='pb_demo_course')
     _materials(code, 'pb_sample_' + code)
-    st.markdown('#### H24　复核记录算不算新样方？')
-    texts = EXAMPLE
-    saved = S.setdefault('pb_demo_marks', {})
+    st.markdown('#### ' + code + '　' + TARGETS[code])
+    texts = EXAMPLES[code]
+    track = 'pb_demo_marks_' + code
+    saved = S.setdefault(track, {})
     if len(saved) < 2:
         form = next(f for f in texts if f not in saved)
         st.caption(f'虚构答卷 {len(saved)+1} / 2　·　{form} 卷　·　接受其他合理表达')
-        with st.form('pb_demo_' + form):
-            marks = _criteria(p.PROBES['H24'][form], dict(text=texts[form], marks=None))
+        with st.form('pb_demo_' + code + form):
+            marks = _criteria(p.PROBES[code][form], dict(text=texts[form], marks=None))
             if st.form_submit_button('保留本份判断', type='primary'):
                 if None in marks:
                     st.warning('请独立判断三项表现。')
@@ -167,10 +168,11 @@ def _demo():
             _note(f + ' 卷　' + texts[f] + '\n' + _marks(saved[f]))
         rows = [dict(student='s1', first='A', pre=dict(at='2026-01-01T08:00:00+08:00', marks=saved['A']),
                      post=dict(at='2026-01-02T10:00:00+08:00', marks=saved['B']))]
-        stats.render(rows, 'H24', demo=True)
-        _practice('H24', recommendation(saved['B'], [])[0], 'pb_sample_pr')
+        st.info('下一问　' + DISCUSSION[code])
+        stats.render(rows, code, demo=True)
+        _practice(code, recommendation(saved['B'], [])[0], 'pb_sample_pr_' + code)
     if saved and st.button('重做虚构练习'):
-        S.pop('pb_demo_marks', None)
+        S.pop(track, None)
         st.rerun()
     st.caption('实际试用请单独启动本机单班课堂。真实课堂与演示数据隔离，独立作答不调用在线模型。')
 

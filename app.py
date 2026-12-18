@@ -117,6 +117,16 @@ h2{font-weight:750!important}
 
 ROOT=Path(__file__).resolve().parent
 st.markdown("<style>" + (ROOT/"dashboard_styles.css").read_text(encoding="utf-8") + "</style>", unsafe_allow_html=True)
+# Apply a public demo link once so normal navigation and role changes still work.
+if '_demo_entry_applied' not in st.session_state:
+    st.session_state['_demo_entry_applied']=True
+    entry=st.query_params.get('view','')
+    if entry=='review':
+        st.session_state.update(demo_actor='教师',teacher_page='实验教学',ix_teacher='隔日独立作答')
+    elif entry=='labs':
+        st.session_state['student_page']='实验中心'
+    elif entry=='trial':
+        st.session_state['bio_showcase']=True
 if st.session_state.get('bio_showcase'):
     from inquiry.showcase import run as rehearsal
     rehearsal()
@@ -212,6 +222,11 @@ def student_landing(student,stage):
             unsafe_allow_html=True)
     with b:
         tasks.panel(student,stage,reports)
+    sample,review=st.columns(2)
+    sample.button('体验师生探究　·　两人都选对了，该追问谁？',key='open_trial',
+                  on_click=st.session_state.update,args=({'bio_showcase':True},),width='stretch')
+    review.button('教师试评　·　换道题还能独立解释吗？',key='open_probe',
+                  on_click=open_probe_review,width='stretch')
     # Put the most-used learning destinations ABOVE analytics and course history.
     student_quick_actions(student)
     st.markdown('<div class="db-stage-heading">📚 按学段浏览课程 <span>初中与高中均可自由学习</span></div>',unsafe_allow_html=True)
@@ -301,8 +316,6 @@ def student_landing(student,stage):
     left,right=st.columns([1.8,1],gap='medium')
     with left: st.markdown(activity_html(data),unsafe_allow_html=True)
     with right: st.markdown(accuracy_html(numbers['accuracy']),unsafe_allow_html=True)
-    st.button('互动试讲　·　两份虚构作答与师生复核　→',key='open_trial',
-              on_click=st.session_state.update,args=({'bio_showcase':True},),width='stretch')
 
 
 def student_course(stage,student):
@@ -958,6 +971,11 @@ def toolbar_role_changed():
     switch_demo_role(st.session_state.get('db_toolbar_actor', '学生A'))
 
 
+def open_probe_review():
+    switch_demo_role('教师')
+    st.session_state.update(teacher_page='实验教学',ix_teacher='隔日独立作答')
+
+
 # Visible, one-click route buttons replace the old "跳转页面…" selectbox.
 # All routes are real Streamlit controls (not decorative HTML links).
 STUDENT_ROUTES=('首页','课程学习','实验中心','AI学习助手','章节练习','科学探究','学习档案')
@@ -1114,6 +1132,7 @@ with content_col:
                 on_click=switch_demo_role,args=('教师' if actor!='teacher' else '返回学生端',),
                 use_container_width=True)
 
+    st.caption('公开演示　·　访客可切换身份并查看共享记录，请只用虚构内容，勿填写真实学生信息。')
     if actor=='teacher':
         page=st.session_state['teacher_page']
         if page=='班级学情':teacher_dashboard()
