@@ -2,6 +2,7 @@
 from .catalog import lessons, search
 from .present import e
 from . import records as db
+from .practice import followup, FOCUS
 
 ACTIONS={3:'回答老师的追问',1:'继续未完成的探究',0:'开始老师布置的实验',5:'查看老师的反馈'}
 PRIORITY={3:0,1:1,0:2,5:3}
@@ -10,13 +11,14 @@ PRIORITY={3:0,1:1,0:2,5:3}
 def queue(rows):
     labs=lessons()
     live=[r for r in rows if r['step'] in ACTIONS and r['lesson'] in labs
-          and r['version']==labs[r['lesson']].version and not r['data'].get('feedback_read')]
+          and r['version']==labs[r['lesson']].version and (not r['data'].get('feedback_read') or followup(r))]
     return sorted(live,key=lambda r:(PRIORITY[r['step']],r['updated'],r['id']))
 
 
 def learner_events(rows):
-    return [{'created_at':r['data'][key]} for r in rows for key in ('predicted_at','submitted','replied')
-            if r['data'].get(key)]
+    main=[{'created_at':r['data'][key]} for r in rows for key in ('predicted_at','submitted','replied')
+          if r['data'].get(key)]
+    return main+[{'created_at':r['data']['practice']['finished']} for r in rows if r['data'].get('practice',{}).get('finished')]
 
 
 def target(sid,code,ref=None,local=False):
@@ -50,7 +52,7 @@ def action(sid,r,local,key):
     import streamlit as st
     code=r['lesson']
     lab=lessons()[code]
-    label=f'{lab.stage} · {code}　{ACTIONS[r["step"]]}　#{r["id"]}'
+    label=f'{lab.stage} · {code}　{followup(r) or ACTIONS[r["step"]]}　#{r["id"]}'
     st.button(label,key=key+str(r['id']),on_click=target,args=(sid,code,r['id'],local),width='stretch',
               type='primary' if key!='todo_item_' else 'secondary')
 
@@ -66,7 +68,11 @@ def panel(sid,stage,rows):
     if current:
         d=current['data']
         message={0:d.get('instruction'),1:d.get('prediction'),3:d.get('prompt'),5:d.get('feedback')}[current['step']]
-        kicker=f'{lab.stage}　 /　{ACTIONS[current["step"]]}'
+        extra=followup(current)
+        if extra:
+            p=d['practice']
+            message=p['review']['comment'] if p.get('review') else '本轮重点　'+FOCUS[p['focus']]
+        kicker=f'{lab.stage}　 /　{extra or ACTIONS[current["step"]]}'
     else:
         message=lab.question
         kicker=lab.stage+'　 /　自主探究'
@@ -89,7 +95,7 @@ def lesson_queue(sid,rows,local):
     todos=queue(rows)
     if not todos:
         return
-    select={'#'+str(r['id'])+'　'+ACTIONS[r['step']]+'　·　'+lessons()[r['lesson']].stage+
+    select={'#'+str(r['id'])+'　'+(followup(r) or ACTIONS[r['step']])+'　·　'+lessons()[r['lesson']].stage+
             ' '+lessons()[r['lesson']].title:r for r in todos}
     st.caption('两个学段的待办　·　可直接打开指定报告')
     if len(todos)==1:

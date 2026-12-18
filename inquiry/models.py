@@ -154,24 +154,74 @@ def cycle(n,seed):
                  '按固定分布抽取示意细胞。只有在细胞群体异步、增殖稳定等条件下，时期比例才可用于粗略推断时长。',
                  metrics=tuple((label,counts[i]) for i,label in enumerate(('间期','前期','中期','后期','末期'))))
 
-@register('J34','胸腔模型',scale('膈的相对位置（向下为正）',-3,3,1,0))
-def lungs(pos):
-    end=171+12*pos
-    body=rect(116,30,328,195,'#ffffff','#7aadb0',40)+line(280,7,280,68,'#89abb3',13)
-    for sign in (-1,1):
-        cx=280+sign*73
-        body+=line(280,68,cx,92,'#89abb3',12)
-        body+=f'<ellipse cx="{cx}" cy="{(end+23)/2}" rx="{45+3*pos}" ry="{(end-63)/2}" fill="#efc2ad" stroke="#bd7455" stroke-width="2"/>'
-    body+=f'<path d="M132 206 Q280 {2*end-206} 428 206" fill="none" stroke="#17816c" stroke-width="7"/>'
-    airflow = '增大，空气进入' if pos>0 else '减小，空气排出' if pos<0 else '处于参考值'
-    if pos:
-        tail,tip=(8,56) if pos>0 else (56,8)
-        base=tip-12 if pos>0 else tip+12
-        body+=line(280,tail,280,tip,'#075854',4)
-        body+=line(272,base,280,tip,'#075854',4)+line(288,base,280,tip,'#075854',4)
-    body+=txt(59,107,'气道畅通',size=14)+txt(59,135,'吸气' if pos>0 else '呼气' if pos<0 else '参考位置')
-    return Frame('膈相对位置 '+str(pos)+'，模型胸腔容积'+airflow+'。',
-                 '对比不同位置。该图只展示膈的贡献，省略肋间肌与胸膜等结构，位置值没有实际生理单位。',svg(body))
+@register('J34','一轮呼吸中的气流',scale('时间刻度（0 为呼气末）',-6,6,1,0))
+def lungs(t):
+    from math import cos, pi
+
+    # One schematic cycle from end-inspiration to the next end-inspiration.
+    # Airflow follows the slope of V(t), never the diaphragm's absolute height.
+    def volume(time):
+        return 12 - 2*cos(pi*time/6)
+
+    v = volume(t)
+    moving = 0 < abs(t) < 6
+    out, inward, still = '#98522a', '#0a7168', '#365675'
+    if not moving:
+        stage = '吸气末' if t else '呼气末'
+        color, flow, motion = still, '气流为零', '膈暂时静止'
+        change = '肺内气压与外界相等'
+    elif t > 0:
+        stage, color, flow, motion = '吸气中', inward, '空气进入', '膈下降'
+        change = '胸腔和肺容积增大，肺内气压低于外界'
+    else:
+        stage, color, flow, motion = '呼气中', out, '空气排出', '膈上升'
+        change = '胸腔和肺容积减小，肺内气压高于外界'
+
+    dome = round(138+11*(v-10), 1)
+    body = rect(9,42,210,165,'#ffffff','#bfdbd9',41)
+    body += line(114,13,114,76,'#bddcdf',17) + txt(52,27,flow,color,16)
+    if moving:
+        tail, tip, base = (14,60,50) if t>0 else (60,14,24)
+        body += line(114,tail,114,tip,color,4)
+        body += line(106,base,114,tip,color,4) + line(122,base,114,tip,color,4)
+    else:
+        body += line(107,30,121,30,color,4)
+    for side in (-1,1):
+        # Both halves have the same geometry when the volume matches.
+        body += (f'<g transform="translate(114 0) scale({side} 1)">'
+                 f'<path d="M15 61 C23 35 78 66 87 118 Q98 186 81 {dome-3+(194-dome)*.65:.1f} '
+                 f'Q48 {dome-10:.1f} 19 {dome-11:.1f} Q4 {dome-13:.1f} 15 61Z" '
+                 'fill="#facfbe" stroke="#b47260" stroke-width="2"/>'
+                 + line(0,76,38,99,'#7eafb5',10) + line(38,99,61,94,'#7eafb5',5)
+                 + line(38,99,49,118,'#7eafb5',5) + '</g>')
+    body += (f'<path d="M20 194 Q114 {2*dome-194:.1f} 208 194" stroke="#347a68" '
+             'stroke-width="7" fill="none" stroke-linecap="round"/>')
+    body += txt(114,232,stage+' · '+motion,color,16)
+
+    # Use the same V(t) for the curve, the current marker and the paired marker.
+    def point(time):
+        return 401+21*time, round(166-24*(volume(time)-10),2)
+
+    body += txt(350,27,'肺容积（相对值）',size=17) + txt(503,29,f'{v:.2f}',color,21)
+    for level in (10,12,14):
+        y = 166-24*(level-10)
+        body += txt(251,y+5,level,size=14) + line(275,y,527,y,'#c9dcda',1)
+    for start,ink,label in ((-6,out,'呼气'),(0,inward,'吸气')):
+        points = ' '.join(f'{x:g},{y:g}' for x,y in (point(start+i/4) for i in range(25)))
+        body += f'<polyline points="{points}" fill="none" stroke="{ink}" stroke-width="4"/>'
+        body += txt(point(start+3)[0],58,label,ink,15)
+    for mark in (-6,-3,0,3,6):
+        body += txt(point(mark)[0],194,mark,size=15)
+    x,y = point(t)
+    if moving:
+        opposite = point(-t)[0]
+        body += f'<path d="M{x} {y} H{opposite}" stroke="#668988" stroke-dasharray="4 4" fill="none"/>'
+        body += circle(opposite,y,6,'white',out if t>0 else inward)
+    body += line(x,y,x,178,color,2) + circle(x,y,7,color,'white')
+    body += txt(401,229,'空心点与当前肺容积相同' if moving else '从一次吸气末到下一次吸气末',size=15)
+    return Frame(f'{stage}，{motion}，{change}，{flow}。模型肺容积 {v:.2f}（相对值）。',
+                 '气道畅通，按时间从左往右看。比较刻度 −3 和 3，再比较 0 和 6。'
+                 '肺容积相同时，气流方向一定相同吗？曲线仅示意容积变化，不表示实际呼吸时长。',svg(body))
 
 @register('J44 H16','遗传性状抽样',dial('亲本组合','Aa × aa','Aa × Aa','AA × aa'),dial('后代数',16,64,256,1024),scale('随机编号',1,1000,1,55))
 def cross(parents,n,seed):

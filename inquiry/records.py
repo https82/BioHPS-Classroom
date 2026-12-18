@@ -246,6 +246,8 @@ def teacher_copy(rows,roster):
             data={k:data[k] for k in ('title','instruction','created','question') if k in data}
         else:
             data={k:v for k,v in data.items() if k!='draft'}
+            if 'practice' in data and not data['practice'].get('finished'):
+                data.pop('practice')
         visible.append(dict(row,data=data))
     return visible
 
@@ -289,13 +291,17 @@ def respond(student,ref,text):
         _check(row,3)
         _save(con,row,4,reply=_text(text),replied=_now())
 
-def assess(ref,rubric,feedback):
+def assess(ref,rubric,feedback,focus='auto'):
     with database() as con:
         con.execute('BEGIN IMMEDIATE')
         row=_select(con,ref)
         _check(row,4)
-        if len(rubric)!=3 or any(type(x)!=bool for x in rubric):raise ValueError('量规格式不正确。')
-        _save(con,row,5,rubric=rubric,feedback=_text(feedback,400),closed=_now())
+        if len(rubric)!=3 or any(type(x)!=bool for x in rubric):raise ValueError('请逐项选择已达到或待完善，未选择的项目不会自动评分。')
+        additions={}
+        if not row['data'].get('rehearsal'):
+            from .practice import plan
+            additions['practice']=plan(con,row,rubric,focus)
+        _save(con,row,5,rubric=rubric,rubric_confirmed=True,feedback=_text(feedback,400),closed=_now(),**additions)
 
 def mark_read(student,ref):
     with database() as con:
@@ -313,7 +319,7 @@ def csv_bytes(rows):
     buf=StringIO(newline='')
     w=csv.writer(buf)
     keys=['title','instruction','prediction','reason','evidence','final','explanation','boundary','decision','prompt','reply','rubric','feedback']
-    w.writerow('报告编号,学生代号,实验编号,版本,进度,UTC更新时间,实验,任务说明,初判,初判理由,证据,修订结论,解释,局限,教师复核,教师追问,迁移回答,量规三个维度,教师反馈,资料质疑,观察簿,引用源编号,史料出处,史料问题,史料判断,追问来源,教师改写,虚构试讲,试评甲来源,试评乙来源,教师偏好,试评依据'.split(','))
+    w.writerow('报告编号,学生代号,实验编号,版本,进度,UTC更新时间,实验,任务说明,初判,初判理由,证据,修订结论,解释,局限,教师复核,教师追问,迁移回答,量规三个维度,教师反馈,资料质疑,观察簿,引用源编号,史料出处,史料问题,史料判断,追问来源,教师改写,虚构试讲,试评甲来源,试评乙来源,教师偏好,试评依据,巩固练习重点,推荐依据,练习类型,首次练习选择,首次练习解释,新问题,学生新解释,点评判断,练习点评'.split(','))
     for r in rows:
         line=[r['id'],r['student'],r['lesson'],r['version'],STATUS[r['step']],r['updated']]
         line.extend(r['data'].get(k,'') for k in keys)
@@ -324,5 +330,15 @@ def csv_bytes(rows):
                      trace.get('changed',''),'是' if r['data'].get('rehearsal') else ''])
         comp=r['data'].get('draft_comparison',{})
         line.extend([comp.get(k,{}).get('source','') for k in ('甲','乙')]+[comp.get('preference',''),comp.get('reason','')])
+        p=r['data'].get('practice',{})
+        if p.get('finished'):
+            from .practice import FOCUS
+            first=p.get('first',{})
+            review=p.get('review',{})
+            line.extend([FOCUS[p['focus']],p['reason'],'重读证据' if p['mode']=='rewrite' else '复习情境' if p['repeat'] else '情境练习',
+                         first.get('selected',''),first.get('text',''),p['case']['reflect'],p['response'],
+                         review.get('decision',''),review.get('comment','')])
+        else:
+            line.extend(['']*9)
         w.writerow([_safe_cell(' / '.join(map(str,x)) if isinstance(x,list) else x) for x in line])
     return buf.getvalue().encode('utf-8-sig')

@@ -124,6 +124,9 @@ def transcript(r,teacher=False):
     if 'rubric' in d:
         yield '教师评价',' / '.join(k+(' ✓' if v else ' 待完善') for k,v in zip(('证据','推理','边界'),d['rubric']))
     yield '教师反馈',d.get('feedback')
+    if d.get('practice') and (not teacher or d['practice'].get('finished')):
+        from .practice import lines
+        yield from lines(d['practice'])
 
 def report_html(r):
     title=r['lesson']+' · '+r['data']['title']

@@ -1,5 +1,7 @@
 """Reproducible structural checks, teacher-selected scaffolds and citation validation."""
 from itertools import combinations
+import re
+from unicodedata import normalize
 
 from .catalog import lessons
 
@@ -54,6 +56,60 @@ def prompts(row):
     return result
 
 
+_SENTENCE_END = re.compile(r'[。！？!?]+|\.(?=\s|$)|\n+')
+
+
+def _meaningful(text):
+    # Punctuation, formatting and spaces alone are not evidence.
+    return sum(ch.isalnum() for ch in text) >= 4
+
+
+def _sentences(text):
+    """Keep Chinese clauses together. A comma or a decimal point is not a boundary."""
+    start=0
+    for match in _SENTENCE_END.finditer(text):
+        yield text[start:match.end()].strip()
+        start=match.end()
+    if start<len(text):
+        yield text[start:].strip()
+
+
+def quotable(text):
+    return any(len(s)<=160 and _meaningful(s) for s in _sentences(text))
+
+
+def _complete_quote(text,quote):
+    # Also accept the whole statement across several sentences. A paraphrase,
+    # removed qualifier, or excerpt starting in the middle of a sentence fails.
+    if not _meaningful(quote) or quote not in text:
+        return False
+    if quote==text:
+        return True
+    return any(quote in (s,s.rstrip('。！？!?.')) for s in _sentences(text))
+
+
+def evidence_body(lab,number,record):
+    """Use the catalogue title, including multi-part titles, only as metadata."""
+    if 1<=number<=len(lab.exhibits):
+        title,body=lab.exhibits[number-1]
+        if record.startswith(title+' · '+body):
+            return body
+        return ''
+    if record.startswith('模拟 · '):
+        return record.partition(' → ')[2]
+    if record.startswith('史料转述 · '):
+        return record.partition(' ｜ ')[2]
+    for prefix in ('模拟汇总 · ','自填观察（未经核实） · '):
+        if record.startswith(prefix):
+            return record[len(prefix):]
+    return ''
+
+
+def _question_key(text):
+    # Preserve letter case (Aa and aa differ), ignore width, punctuation and spacing.
+    return ''.join(ch for ch in normalize('NFKC',text) if ch.isalnum())
+
+
 def validate(row, obj):
     from .records import _check
     lab = _check(row,2)
@@ -66,12 +122,21 @@ def validate(row, obj):
         any(type(obj[k])!=str or not 0<len(obj[k].strip())<=160 or len(obj[k])>160
             for k in ('原句','证据原文','理由','追问','model'))):
         raise ValueError('建议格式不符合要求。')
-    if len(obj['原句'].strip())<4 or obj['原句'] not in data['explanation']:
-        raise ValueError('学生原句核对未通过。')
+    if not _complete_quote(data['explanation'],obj['原句']):
+        raise ValueError('学生原句核对未通过，请保留完整句子和否定、限定条件。')
     choices=dict(zip(data.get('evidence_numbers',()),data['evidence']))
     num=obj['证据号']
-    if type(num)!=int or num not in choices or len(obj['证据原文'].strip())<4 or obj['证据原文'] not in choices[num]:
+    if type(num)!=int or num not in choices:
         raise ValueError('证据编号或原文核对未通过。')
+    original=choices[num]
+    body=evidence_body(lab,num,original)
+    quote=obj['证据原文']
+    if not _meaningful(body) or not (quote==original or _complete_quote(body,quote)):
+        raise ValueError('证据原文核对未通过，请引用材料正文中的完整陈述。')
+    key=_question_key(obj['追问'])
+    known=(_question_key(text) for text in (lab.question,*prompts(row).values()))
+    if not key or any(q and q in key for q in known):
+        raise ValueError('追问为空或重复了题干、课内问题，请使用已有问题或另拟追问。')
 
 
 def check_origin(row, prompt, origin, diagnostic):

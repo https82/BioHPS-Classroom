@@ -123,8 +123,11 @@ def simulate():
         print('08 student transfer answer, second account isolated',flush=True)
         check(teacher.run())
         assert reply in view(teacher)
-        pick(teacher,'checkbox','解释了证据与判断的关系').check()
-        pick(teacher,'checkbox','说清结论的适用范围').check()
+        click(teacher,'保存评价并反馈')
+        assert teacher.warning and '逐项选择' in teacher.warning[0].value
+        pick(teacher,'radio','引用了相关事实或数据').set_value('待完善')
+        pick(teacher,'radio','解释了证据与判断的关系').set_value('已达到')
+        pick(teacher,'radio','说清结论的适用范围').set_value('已达到')
         feedback='理由已经清楚，补充截图中细胞长度与标尺的比值。'
         pick(teacher,'text_area','老师的一句话反馈').set_value(feedback)
         click(teacher,'保存评价并反馈')
@@ -144,10 +147,47 @@ def simulate():
         assert len(out)==2 and feedback in out[1] and followup in out[1]
         assert not demo.exists()
         print("10 export CSV and JSON buttons present, CSV parsed; no demo file",flush=True)
+        from inquiry.transfer_cases import CASES
+        case=CASES['J01']['evidence']
+        click(student,'已读反馈，移出待办')
+        click(student,'开始巩固练习')
+        assert case['context'] in view(student) and case['why'] not in view(student)
+        assert case['hint'] not in view(student) and case['coach'] not in view(student)
+        pick(student,'radio',case['question']).set_value(1)
+        first='因为格数的变化最大。'
+        pick(student,'text_area','第一次解释').set_value(first)
+        click(student,'保留初答，查看提示')
+        assert case['hint'] in view(student) and case['why'] not in view(student)
+        radio(teacher,'工作区','练习点评')
+        assert first not in view(teacher) and '只列已提交' in view(teacher)
+        logout(student)
+        signin(student,codes['s1'])
+        resume=next(b for b in student.button if '继续巩固练习' in b.label)
+        click(student,resume.label)
+        assert first in view(student) and case['reflect'] in view(student)
+        later='选择乙和丙，因为物镜保持相同，只有目镜不同。'
+        pick(student,'text_area','写出新的解释').input(later)
+        click(student,'提交巩固练习')
+        assert case['why'] in view(student) and case['coach'] not in view(student)
+        check(teacher.run())
+        assert first in view(teacher) and later in view(teacher) and case['coach'] in view(teacher)
+        assert not any('DeepSeek' in b.label for b in teacher.button)
+        pick(teacher,'radio','对新解释的判断').set_value('解释有依据')
+        comment='已经知道比较时要控制其他条件。'
+        pick(teacher,'text_area','给学生的练习点评').input(comment)
+        click(teacher,'发送练习点评')
+        check(student.run())
+        assert comment in view(student)
+        click(student,'已读练习点评')
+        check(s2.run())
+        assert all(text not in view(s2) for text in (first,later,comment))
+        p=records.reports('s1')[0]['data']['practice']
+        assert p['first']['text']==first and p['response']==later and p['review']['comment']==comment
+        print('11 feedback → practice → resume → separate review PASS',flush=True)
         logout(teacher)
         signin(teacher,codes['s2'])
         radio(teacher,'查看内容','我的任务与反馈')
         assert '暂时没有报告' in view(teacher) and not any(t in view(teacher) for t in (reason,topic,feedback,reply,followup))
         assert 'ix_teacher' not in teacher.session_state
-        print('11 sign-out and re-login as other student isolated. PASS',flush=True)
+        print('12 sign-out and re-login as other student isolated. PASS',flush=True)
 simulate()

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'">
+<title>探知 · BioHPS　课后巩固本</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#153e3d;--green:#11695c;--muted:#536c69;--paper:#fff;--line:#d5e3df;--lite:#e6f4ec}
+body{margin:0;color:var(--ink);font:16px/1.65 "Microsoft YaHei",system-ui,sans-serif;background:#f4f7f4}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 15px}
+button:hover{border-color:var(--green)}:focus-visible{outline:3px solid #c48c36;outline-offset:3px}button.secondary{border-color:#85b1a5}
+header,.bar,.row,.brand,.crumb{display:flex;align-items:center;gap:12px}header,.bar{justify-content:space-between}
+header{padding:23px 0;border-bottom:1px solid var(--line);margin-bottom:28px}.brand{font-size:20px;font-weight:750}.mini{font-size:13px;color:var(--muted)}
+header strong{color:#127360;font-size:14px;white-space:nowrap}.meter{width:116px;background:#dbe8e2;border-radius:20px;height:7px;overflow:hidden}.meter i{display:block;background:#148575;height:100%}
+.wrap{max-width:1160px;width:93%;margin:auto}.layout{display:grid;grid-template-columns:228px minmax(0,1fr);gap:32px}aside{position:relative}aside h2{font-size:13px;color:var(--muted);margin:4px 0 12px;font-weight:650}
+#catalog{display:grid;gap:9px}#catalog button{position:relative;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;padding:13px;text-align:left;line-height:1.5}
+#catalog b{font-size:15px;display:block}#catalog small{color:var(--muted);font-size:12px}#catalog button[aria-pressed=true]{background:#e4f3eb;border-color:#59a18b}
+svg{vertical-align:middle}aside .tip{margin:20px 0;font-size:13px;line-height:1.8;color:var(--muted)}
+.cover{padding:23px 29px;background:#123f3e;border-radius:20px;position:relative;overflow:hidden;color:white}
+.cover .stamp{position:absolute;right:5%;top:2px;opacity:.18;transform:rotate(-13deg)}.cover h1{font-size:clamp(23px,2.4vw,30px);margin:4px 0;font-weight:710;line-height:1.45;position:relative}.cover small{color:#afe2cf;letter-spacing:.05em}
+#focus{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+#focus button{padding:9px 1px;font-size:15px;color:var(--muted)}
+#focus [aria-pressed=true]{color:#fff;background:var(--green);border-color:var(--green);font-weight:650}
+.sheet{background:#fff;border-radius:18px;border:1px solid var(--line);padding:24px 28px}
+h2,h3,p{margin:0}.crumb{color:var(--muted);font-size:14px;flex-wrap:wrap}.crumb b{color:#107161}.crumb i{height:1px;flex:1;background:#dce9e1}
+.context{margin:15px 0 18px;padding:13px 17px;background:#f1f6f4;border-left:4px solid #49937e;border-radius:0 12px 12px 0;font-size:16px;line-height:1.8}
+h2{font-size:19px;line-height:1.5}h3{font-size:16px;margin:14px 0 5px}.choices{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:14px 0 19px}
+.choice{border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:11px 15px;border-radius:12px;cursor:pointer;line-height:1.6;font-size:15px}
+.choice:has(input:checked){border-color:#288575;background:#eef9f4}.choice input{accent-color:var(--green);flex:none;width:17px;height:17px;margin:0}
+textarea{margin:7px 0 10px;display:block;resize:vertical;border-radius:11px;padding:12px 14px;width:100%;background:#fafcfa;border:1px solid #c7d7d1;font-size:15px}
+.primary{color:white;background:#126c5e;border-color:#126c5e;font-weight:650;padding:10px 20px}.line{font-size:14px;margin-top:9px}.hint,.result,.quote{padding:13px 16px;margin:12px 0;border-radius:12px;overflow-wrap:anywhere;white-space:pre-wrap}.quote{border:1px dashed #b5cfc7;background:#fcfdfb}.hint{color:#704512;background:#fff4df}.result{color:#184e44;background:var(--lite)}
+footer{margin:20px 0 30px;color:var(--muted);font-size:13px}#status{color:#9b421c}
+@media(max-width:830px){
+.layout{grid-template-columns:1fr;gap:16px}aside .tip,aside h2,.stamp{display:none}#catalog{grid-template-columns:repeat(3,1fr);gap:6px}
+#catalog button{padding:7px;display:block;text-align:center}#catalog svg,.meter,.brand .mini{display:none}
+#catalog b{font-size:13px;white-space:normal}#catalog small{font-size:11px}header{padding:13px 0;margin-bottom:15px}
+.cover{padding:16px 20px}.sheet{padding:16px}.choices{grid-template-columns:1fr}.bar{flex-wrap:wrap}.brand{font-size:17px}
+#focus button{font-size:13px}#focus{gap:4px}.crumb{gap:6px;font-size:12px}.context{font-size:15px;padding:9px 11px}h2{font-size:17px}.choice{font-size:14px}
+}
+@media print{body{background:white}.layout{display:block}button,aside,#focus,header .row,.stamp,.crumb,footer{display:none!important}.sheet{padding:0;border:0}.cover,.cover small{background:white;color:#173932;padding:0}.quote,.context{break-inside:avoid}.wrap{width:100%}.sheet{font-size:11pt}header{margin-bottom:8px;padding:6px 0}}
+</style>
+<div class="wrap">
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#13695e"/><path d="M12 29V14Q23 14 24 25M12 22Q16 8 30 9Q31 21 21 25" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>探知 · BioHPS <span class="mini">课后巩固本</span></div>
+<div class="row"><strong id="total"></strong><div class="meter"><i id="fill"></i></div></div></header>
+<div class="layout">
+<aside><h2>选择课题</h2><div id="catalog"></div><p class="tip">一种情境，先后两次解释。先独立思考，再用提示检验自己的理由。<br><br>本页无需联网。切换课题会保留当前填写，刷新或关闭会清空。请勿填写姓名和联系方式。</p></aside>
+<main><section class="cover" id="hero"></section><nav id="focus" aria-label="练习重点"></nav>
+<article class="sheet" id="paper"></article><footer>教学数据为虚构情境。独立练习不连接 AI，不上传课堂。当前进度只保留在本页，关闭前可打印已完成的练习。</footer></main></div>
+</div>
+<script>
+'use strict';
+const bank=__COURSES__;
+const $=id=>document.getElementById(id),codes=Object.keys(bank);
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const icons={
+ H24:'<rect x="4" y="4" width="24" height="24" rx="3"/><path d="M12 4v24M20 4v24M4 12h24M4 20h24"/><rect x="13" y="13" width="6" height="6" fill="currentColor"/>',
+ J01:'<path d="m12 5 4-2 6 10-5 3zM16 15l-2 2M9 21h13M5 28h22M10 28l-1-7M22 11C32 18 26 27 19 27M7 12h5"/>',
+ J34:'<path d="M16 3v10m-6 6 6-6 6 6M12 10C6 8 1 25 5 26Q13 26 13 21V11zm8 0C26 8 31 25 27 26Q19 26 19 21V11z"/>',
+ J24:'<path d="M5 28 22 11M9 23C2 9 15 5 28 5Q31 28 9 23M15 18v-7M15 18h7"/>',
+ H07:'<rect x="3" y="4" width="26" height="24" rx="6"/><path d="M9 16C8 8 23 6 24 15S10 26 9 16Z"/><circle cx="14" cy="14" r="1"/>',
+ H16:'<path d="M6 3C6 16 26 16 26 29M26 3C26 16 6 16 6 29M8 7h16M12 12h8M12 20h8M8 25h16"/>'};
+const icon=(c,n)=>'<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 32 32" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round">'+icons[c]+'</svg>';
+let code=codes[0],idx=0;
+const saved={};
+function state(c=code,i=idx){
+ const key=c+i;
+ if(!(key in saved))saved[key]={step:0,choice:null,first:'',last:'',order:Math.random()<.5?['correct','foil']:['foil','correct']};
+ return saved[key];
+}
+function write(){
+ const s=state();
+ if($('words'))s[s.step?'last':'first']=$('words').value;
+ const choice=document.querySelector('input:checked');
+ if(choice)s.choice=Number(choice.value);
+}
+function paint(){
+ const lesson=bank[code],q=lesson.cases[idx],s=state();
+ const count=Object.values(saved).filter(x=>x.step===2).length;
+ $('total').textContent='已完成 '+count+' / 24';
+ $('fill').style.width=count/24*100+'%';
+ $('catalog').innerHTML=codes.map(c=>{
+   let n=bank[c].cases.filter((_,i)=>state(c,i).step===2).length;
+   return '<button data-code="'+c+'" aria-pressed="'+(c===code)+'">'+icon(c,31)+'<span><b>'+esc(bank[c].title)+'</b><small>'+(c[0]==='J'?'初中':'高中')+' · '+c+'　'+n+'/4</small></span></button>';
+ }).join('');
+ $('hero').innerHTML='<div class="stamp">'+icon(code,132)+'</div><small>探究练习　 /　'+code+'　 /　'+q.focus+'</small><h1>'+esc(lesson.title)+' · 换个情境再想想</h1>';
+ $('focus').innerHTML=lesson.cases.map((v,i)=>'<button data-index="'+i+'" aria-pressed="'+(i===idx)+'">'+(state(code,i).step===2?'✓ ':'')+esc(v.focus)+'</button>').join('');
+ const crumb=['01 独立判断','02 提示后再想','03 对照原答'].map((t,i)=>i===s.step?'<b>'+t+'</b>':'<span>'+t+'</span>').join('<i></i>');
+ let h='<div class="crumb">'+crumb+'</div><div class="context">'+esc(q.context)+'</div><h2>'+esc(q.question)+'</h2>';
+ if(!s.step){
+   h+='<div class="choices">'+s.order.map((k,i)=>'<label class="choice"><input type="radio" name="choice" value="'+i+'" '+(s.choice===i?'checked':'')+'>'+esc(q[k])+'</label>').join('')+'</div>';
+ }else{
+   h+='<div class="quote"><b>我的初答　</b>'+esc(q[s.order[s.choice]])+'<br>'+esc(s.first)+'</div><div class="hint"><b>提示　</b>'+esc(q.hint)+'</div><h2>'+esc(q.reflect)+'</h2>';
+ }
+ if(s.step<2){
+   h+='<h3><label for="words">'+(s.step?'写出你的新解释':'你是怎么想的？')+'</label></h3><textarea id="words" rows="3" maxlength="500" placeholder="写出一个事实，再说明它为什么能支持你的判断。">'+esc(s.step?s.last:s.first)+'</textarea>'+
+      '<div class="bar"><span class="mini" id="status" role="alert"></span><button class="primary" id="advance">'+(s.step?'保留新解释，核对选择':'保留初答，查看提示')+'　→</button></div>';
+ }else{
+   h+='<div class="quote"><b>我的新解释　</b>'+esc(s.last)+'</div><div class="result"><b>第一次选择'+(s.order[s.choice]==='correct'?'与参考一致':'与参考不同')+'</b><br>'+esc(q.why)+'</div><p class="mini">这里只核对首次选择。请把新解释交给老师或同伴复核。</p><div class="bar line"><button class="secondary" id="print">打印本题记录</button><button class="primary" id="next">'+(count===24?'返回第一题':'下一道未完成练习')+'　→</button></div>';
+ }
+ $('paper').innerHTML=h;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ write();
+ const s=state();
+ if(b.dataset.code){code=b.dataset.code;idx=0}
+ else if(b.dataset.index!==undefined)idx=Number(b.dataset.index);
+ else if(b.id==='advance'){
+   if(!s.step && s.choice===null){$('status').textContent='先选择你的判断。';return}
+   if(!(s.step?s.last:s.first).trim()){$('status').textContent='请写下自己的解释。';$('words').focus();return}
+   s.step++;
+ }else if(b.id==='print'){window.print();return}
+ else if(b.id==='next'){
+   for(let j=1;j<=24;j++){
+     let n=(codes.indexOf(code)*4+idx+j)%24,c=codes[Math.floor(n/4)],i=n%4;
+     if(state(c,i).step!==2){code=c;idx=i;break}
+     if(j===24){code=codes[0];idx=0}
+   }
+ }
+ paint();
+ if(innerWidth<831)$('hero').scrollIntoView({block:'start'});
+});
+paint();
+</script>
+</html>

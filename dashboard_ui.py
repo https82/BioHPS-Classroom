@@ -107,7 +107,7 @@ def activity_html(rows):
                     f'<div class="db-activity-track"><div class="db-activity-fill" style="height:{ht}%"></div></div>'
                     f'<span class="db-activity-day">{esc(r["label"])}</span></div>')
     return ('<section class="db-panel db-panel-activity"><div class="db-panel-title">📈 最近七天的学习活动</div>'
-            '<div class="db-panel-desc">包括提问、练习和探究。实验中心每次初判、提交与复测各计一次。</div>'
+            '<div class="db-panel-desc">包括提问、练习和探究。实验中心初判、报告提交、复测和巩固练习提交各计一次。</div>'
             f'<div class="db-activity-chart">{"".join(cols)}</div></section>')
 
 

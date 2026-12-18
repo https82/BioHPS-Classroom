@@ -14,6 +14,7 @@ from . import senior_models, junior_models   # register all authored instruments
 from . import nature_models, body_models, ecology_models
 from .mentor import suggest
 from . import sources, review, tasks
+from . import practice_ui, practice
 
 S=st.session_state
 def html(s):
@@ -96,6 +97,10 @@ def student(sid,stage):
     view=st.radio('查看内容',pages,horizontal=True,label_visibility='collapsed',key=route+'view')
     if view==pages[0]:
         tasks.lesson_queue(sid,rows,os.environ.get('BIOHPS_LOCAL_CLASS')=='1')
+        with st.expander('带回家练习　·　6 课 24 道离线巩固题'):
+            from .workbook import workbook
+            st.caption('下载后用浏览器打开，可独立练习并打印单题。文件不含班级数据，不会自动提交给老师。')
+            st.download_button('下载课后巩固本',workbook(),'BioHPS_Practice.html','text/html',key=route+'workbook')
     if view==pages[1]:
         if not mine:st.info('本学段暂时没有报告。可以从目录自主探究，或请教师分配一项任务。')
         for r in sorted(mine,key=lambda r: [3,0,1,5,4,2,6].index(r['step'])):
@@ -314,11 +319,15 @@ def submitted(r,sid,k):
         if not d.get('feedback_read') and r['version']==lab.version:
             if st.button('已读反馈，移出待办',key=key+'read'):
                 _run(db.mark_read,sid,r['id'])
+        if r['version']==lab.version and not d.get('rehearsal'):
+            practice_ui.student(r,sid,key,_run)
     if r['step']==4:st.success('已保存迁移回答，等待教师评价。')
     if r['step']==2:st.success('报告已交给教师，第一版判断和修订内容都已保留。')
-    with st.expander('对照原答和教学解释',expanded=r['step']==2 and k.endswith(lab.id)):
+    with st.expander('对照原答和教学解释' if r['step']>=4 else '查看已交报告',expanded=r['step']==2 and k.endswith(lab.id)):
         show_report(r)
-        if r['version']==lab.version:
+        if r['version']==lab.version and r['step'] in (2,3):
+            st.caption('完成迁移回答后可查看教学参考。')
+        elif r['version']==lab.version:
             st.markdown('**教学参考**')
             st.write(lab.explanation)
             st.caption('结论范围　'+lab.limitation)
@@ -343,8 +352,12 @@ def teacher(roster):
                 '选择一个实验，查看两份相似结论背后的不同解释。复核后发出迁移问题，再评价证据、推理与结论的边界。'))
     html(strip([('已交报告人数',len({r['student'] for r in all_rows if 'submitted' in r['data']})),
                 ('待复核报告',sum(r['step']==2 for r in all_rows)),('待学生复测',sum(r['step']==3 for r in all_rows)),
-                ('待教师评价',sum(r['step']==4 for r in all_rows))]))
-    view=st.radio('工作区',['报告复核','分组追问','学习变化','布置实验','数据导出'],horizontal=True,key='ix_teacher',label_visibility='collapsed')
+                ('待教师评价',sum(r['step']==4 for r in all_rows)),
+                ('待点评练习',sum(1 for r in practice.teacher_view(all_rows,roster) if 'review' not in r['data']['practice']))]))
+    view=st.radio('工作区',['报告复核','分组追问','练习点评','学习变化','布置实验','数据导出'],horizontal=True,key='ix_teacher',label_visibility='collapsed')
+    if view=='练习点评':
+        practice_ui.teacher(all_rows,roster,_run)
+        return
     if view=='分组追问':
         from .groups import render
         render(all_rows,roster)
@@ -443,7 +456,17 @@ def review_panel(row,roster,k):
             from service import call_ai, config_status
             from collaboration_store import reserve_request
             if config_status()['ready']:
-                allowed=st.checkbox('确认是虚构内容，允许把该份作答和课内材料交给 DeepSeek 辅助分析',key=k+'allow')
+                from .mentor import packet_for
+                packet=None
+                try:
+                    packet=packet_for(row)
+                except ValueError as exc:
+                    st.info(str(exc))
+                if packet:
+                    with st.expander('发送前检查本次作答与材料'):
+                        st.caption('仅限虚构教学内容。请逐项检查自由文本中没有姓名和其他个人信息。')
+                        st.json(packet)
+                allowed=bool(packet and st.checkbox('确认是虚构内容，允许把该份作答和课内材料交给 DeepSeek 辅助分析',key=k+'allow'))
                 if st.button('DeepSeek 复核原句',key=k+'ai',disabled=not allowed):
                     S.pop(k+'suggestion',None)
                     S.pop(k+'adopt',None)
@@ -481,7 +504,6 @@ def review_panel(row,roster,k):
         st.markdown('#### 对照原解释和迁移回答')
         note('原解释　'+d['explanation']+'\n教师追问　'+d['prompt']+'\n新回答　'+d['reply'])
         with st.form(k+'assess'):
-            st.write('**逐项勾选迁移回答已达到的标准**')
-            marks=[st.checkbox(x,key=k+str(i)) for i,x in enumerate(['引用了相关事实或数据','解释了证据与判断的关系','说清结论的适用范围'])]
+            marks,focus=practice_ui.assess_controls(k,db.in_rehearsal())
             feedback=st.text_area('老师的一句话反馈',max_chars=400,key=k+'feedback')
-            if st.form_submit_button('保存评价并反馈',type='primary'):_run(db.assess,ref,marks,feedback)
+            if st.form_submit_button('保存评价并反馈',type='primary'):_run(db.assess,ref,marks,feedback,focus)

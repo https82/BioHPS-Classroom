@@ -94,13 +94,14 @@ def test_comparison_and_teacher_check(isolated):
             assert 'student' not in user and 'id' not in user
             assert [x['number'] for x in user['evidence']]==[4,6]
             return {'ok':True,'text':json.dumps({'判读':'还需追问','原句':q,'证据号':4,
-                '证据原文':'遗传性状抽样','理由':'只解读了本轮','追问':'多轮呢？'})}
+                '证据原文':'显性 7、隐性 9。','理由':'只解读了本轮','追问':'多轮呢？'})}
         return mock
     with pytest.raises(ValueError): suggest(r,answer('这句并不存在'))
-    suggestion=suggest(r,answer('这组数据偏离更大'))
+    with pytest.raises(ValueError):suggest(r,answer('这组数据偏离更大'))
+    suggestion=suggest(r,answer('扩样后这组数据偏离更大'))
     with pytest.raises(ValueError): db.publish(ref,'新的问题','还需追问',dict(suggestion,id=ref+1))
     db.publish(ref,'新的问题','还需追问',suggestion)
-    assert db.reports('s1')[0]['data']['suggestion']['原句']=='这组数据偏离更大'
+    assert db.reports('s1')[0]['data']['suggestion']['原句']=='扩样后这组数据偏离更大'
 
 def test_stale_course_keeps_old_work_but_can_be_reassigned(isolated):
     ref=db.predict('s1','J01',1,'原有理由')
