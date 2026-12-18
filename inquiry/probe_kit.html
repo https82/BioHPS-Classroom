@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>探知 · BioHPS　隔日独立作答</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f4;color:#173937;font:16px/1.72 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+button,summary,label{cursor:pointer}button{font:inherit;font-size:14px;border:1px solid #c1d5ce;background:white;padding:8px 15px;border-radius:9px;color:#174940;font-weight:600}
+button:hover,summary:hover{background:#eaf5ef}button:focus-visible,summary:focus-visible,label:focus-within{outline:3px solid #c59230;outline-offset:3px}
+button.primary,button[aria-pressed=true]{color:#fff;background:#116957;border-color:#116957}button.primary:hover{background:#0a5043}
+header{background:#fff;border-bottom:1px solid #d6e2de}.wrap{max-width:1180px;margin:auto;padding:0 28px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.space{justify-content:space-between}
+header .row{padding-top:16px;padding-bottom:16px}.brand{display:flex;gap:11px;align-items:center;font-size:20px;font-weight:800}
+small,.soft{font-size:13px;color:#546b68}.badge{display:inline-block;color:#714919;background:#f9f0de;border:1px solid #f2e4c6;font-size:13px;padding:4px 12px;border-radius:7px}
+h1,h2,p,h3{margin:0}h1{font-size:clamp(26px,3.3vw,38px);line-height:1.4;letter-spacing:.02em}
+.hero{background:#103f3c;overflow:hidden;position:relative;color:white;border-radius:19px;margin:22px 0;padding:25px 30px}
+.hero .over{font-size:13px;color:#99e1c7;font-weight:650;letter-spacing:.1em;margin-bottom:6px}
+.hero p{color:#d8eae5;font-size:15px;margin:8px 0 17px;max-width:78%}.hero button{color:#0d4b43;background:#c5f0d9;border:0}
+.hero button:hover{background:white}.figure{position:absolute;right:0;top:0;height:100%;opacity:.91}
+.hero>div{position:relative}.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-bottom:22px}
+.tabs button{line-height:1.5;padding:10px;font-size:15px;text-align:left}.tabs span{display:block;font-size:12px;opacity:.83;font-weight:400;margin-bottom:3px}
+h2{font-size:23px;line-height:1.5}h3{font-size:17px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+article{padding:22px;background:#fff;border:1px solid #d9e4df;border-radius:16px;display:flex;gap:15px;flex-direction:column;min-width:0}
+.letter{font:700 24px/1.5 Georgia;color:#0e6a57;display:grid;place-items:center;background:#e1f3ec;width:40px;border-radius:8px}
+.second .letter{background:#e5ecfb;color:#345897}article p{line-height:1.85}.question{font-weight:650;flex:1}
+summary{font-size:14px;font-weight:650;color:#126256;border-radius:8px;padding:10px 0;border-top:1px solid #e5ede8}
+details p{margin:8px 0;font-size:14px}.rules{padding:14px 18px;border-radius:12px;border:1px solid #dbe5df;background:#fff}
+.rules summary{border:0;padding:0}.foot{font-size:13px;color:#546c66;padding:18px 0 36px}
+.quote{padding:15px 18px;border-left:4px solid #229276;background:#e9f7f0;border-radius:0 10px 10px 0}
+.quote b{display:block;font-size:14px;margin-bottom:6px}.rule{padding:0 0 13px;border-bottom:1px solid #e0e9e4}
+.rule p{font-size:14px;color:#38534e;line-height:1.75;margin:5px 0 12px}.rule label{font-size:14px;background:#f2f5f4;padding:6px 12px;border-radius:8px}
+.rule label:has(input:checked){background:#d9f1e6;color:#0a5247}.rule input{accent-color:#136955;margin:0 7px 0 0}
+.score{font-size:14px;font-weight:600}.score div{display:flex;justify-content:space-between;gap:15px;border-bottom:1px solid #e4efea;padding:7px 0}
+.error{color:#913711;font-size:14px}.center{align-items:center;justify-content:center}.side{align-self:start}
+@media(max-width:900px){.tabs{grid-template-columns:repeat(3,1fr)}.figure{display:none}.hero p{max-width:none}}
+@media(max-width:700px){.wrap{padding:0 15px}.hero{padding:20px;margin:15px 0}.hero p{font-size:14px}.tabs{gap:6px}
+.tabs button{font-size:13px;padding:8px 6px}.tabs span{font-size:11px}h2{font-size:21px}.pair{grid-template-columns:1fr;gap:12px}
+article{padding:17px}.brand{font-size:17px}.badge{font-size:12px;padding:4px 8px}.row{gap:8px}button{padding:7px 12px}}
+@media print{.hero,button,.tabs,header,.foot,.rules{display:none}.pair{display:block}article{break-inside:avoid;margin:12px 0}body{background:white}}
+</style></head><body>
+<header><div class="wrap row space"><div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#116957"/><path d="M7 24 21 10M10 21C6 8 20 9 25 6C25 19 22 25 10 21Z" stroke="#c3f1cb" fill="none" stroke-width="2"/></svg>探知 · BioHPS</div><span class="badge">教师专用　含核对要点</span></div></header>
+<main class="wrap"><section class="hero">
+<svg class="figure" viewBox="0 0 270 220" fill="none" aria-hidden="true">
+<g transform="translate(145 109) rotate(-15)"><circle r="87" stroke="#bce1cf" opacity=".3"/><circle r="111" stroke="#bce1cf" opacity=".2"/>
+<rect x="-63" y="-63" width="126" height="126" rx="9" stroke="#81ccaf" stroke-width="2"/>
+<path d="M-21-63V63M21-63V63M-63-21H63M-63 21H63" stroke="#82cbb3"/>
+<g fill="#b1e4bb"><circle cx="-41" cy="6" r="5"/><circle cx="-28" cy="45" r="4"/><circle cx="-53" cy="-48" r="4"/><circle cx="9" cy="38" r="5"/><circle cx="38" cy="27" r="4"/><circle cx="53" cy="-50" r="5"/><circle cx="39" cy="-32" r="6"/><circle cx="7" cy="-41" r="6"/></g>
+<g stroke="#f8d98a" stroke-width="3"><circle r="26" fill="#164d45"/><path d="M18 19 42 50" stroke-width="8" stroke-linecap="round"/></g>
+<path d="M0 14V0Q-16 0-14-12Q0-12 0 0Q1-17 15-16Q15-1 0 0" stroke="#b0ecc0" stroke-width="2.6"/></g></svg>
+<div><div class="over">教学工具　 /　独立迁移</div><h1>隔一天，换个情境再问</h1>
+<p>先独立作答，完成课堂探究。教学结束至少 24 小时后再答另一卷，两次都不提供提示。</p>
+<button id="switch">试评两份草地调查答卷　→</button></div></section>
+<section id="pick"><div id="tabs" class="tabs"></div><div id="pair"></div>
+<details class="rules"><summary>怎样把两套题用在同一个班？</summary>
+<p>把受邀学生随机分成两组，一组先 A 后 B，另一组先 B 后 A。单独下载各自的学生卷，用浏览器打印 A4 纵向，关闭页眉和页脚。请勿把本教师页面发给学生。</p>
+<p>给同一人两次不同的匿名卷号，私存配对表。两场收卷后遮住日期，混排评阅。按证据、推理、结论边界逐项判断。未交和未评单列，不能按待完善处理。</p>
+<p>如需自动分卷、按时开放、核对交卷和汇总人数，请在完整版的单班课堂里新建一轮。这里仅用于选题、打印和虚构试评。</p></details></section>
+<section id="try" hidden></section>
+<div class="foot">所有题目使用虚构教学材料。两卷难度尚未经过等值验证。配对表现不能直接说明教学或 AI 的效果。</div></main>
+<script>
+const {materials,sample}=__KIT__;
+const $=id=>document.getElementById(id);
+const labels=['证据','推理','结论边界'];
+const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+let code='H24',trial=false,marks={};
+function choose(){
+ $('tabs').innerHTML=Object.entries(materials).map(([k,m])=>'<button data-code="'+k+'" aria-pressed="'+(k===code)+'"><span>'+(k[0]==='J'?'初中':'高中')+'　'+k+'</span>'+m.title+'</button>').join('');
+ const item=materials[code];
+ $('pair').innerHTML='<div class="row space"><h2>'+item.target+'</h2><button data-save="guide">下载教师核对页 ↓</button></div><div class="pair">'+['A','B'].map(f=>{
+ const c=item.cases[f];
+ return '<article class="'+(f==='B'?'second':'')+'"><div class="row space"><div class="row"><span class="letter">'+f+'</span><h3>学生卷</h3></div><button class="primary" data-save="'+f+'">下载 '+f+' 卷 ↓</button></div><p>'+esc(c.context)+'</p><p class="question">'+esc(c.question)+'</p><details><summary>查看三个核对要点</summary>'+c.checks.map((v,i)=>'<p><b>'+labels[i]+'　</b>'+esc(v)+'</p>').join('')+'</details></article>';
+ }).join('')+'</div>';
+}
+function evaluate(){
+ const f=['B','A'].find(k=>!marks[k]);
+ let html='<div class="row space"><h2>草地调查 · 虚构试评</h2><button id="reset">重新试评</button></div>';
+ if(f){
+ const c=materials.H24.cases[f];
+ html+='<div class="pair"><article class="side"><small>答卷 '+(f==='B'?1:2)+' / 2　·　'+f+' 卷　·　已隐藏作答顺序</small><p>'+esc(c.context)+'</p><p class="question">'+esc(c.question)+'</p><div class="quote"><b>学生原答</b>'+esc(sample[f])+'</div></article>'+
+ '<article><h3>对照原答，逐项作出判断</h3>'+c.checks.map((v,i)=>'<div class="rule"><b>'+labels[i]+'</b><p>'+esc(v)+'</p><div class="row">'+['已达到','待完善'].map((word,j)=>'<label><input type="radio" name="g'+i+'" value="'+j+'">'+word+'</label>').join('')+'</div></div>').join('')+
+ '<div class="row space"><span id="error" role="alert" class="error"></span><button class="primary" id="save">'+(f==='B'?'保存判断，评下一份':'保存判断，揭晓顺序')+'　→</button></div></article></div>';
+ }else{
+ html+='<p>这是同一位虚构学生的两份回答。先答 A 卷，模拟教学结束 25 小时后答 B 卷。以下只呈现你刚才的判断。</p><div class="pair">'+['A','B'].map(k=>
+ '<article><h3>'+(k==='A'?'第一次　A 卷':'第二次　B 卷')+'</h3><p class="quote">'+esc(sample[k])+'</p><div class="score">'+labels.map((l,i)=>'<div><span>'+l+'</span><span>'+['已达到','待完善'][marks[k][i]]+'</span></div>').join('')+'</div></article>').join('')+'</div><article><h3>再看一遍原话</h3><p>第一份回答说“一共查了五次”，第二份回答说“只有三块地”。两次解释中，学生分别把什么当作新增的样方？</p><p>继续追问时，可以请学生画出三块地，再标出五条记录各自对应的位置，解释为什么复核会改变计数的可信度，却没有增加实际调查面积。</p></article>';
+ }
+ $('try').innerHTML=html+'<p class="soft">本页不联网。试评只在当前页面暂存，刷新即清空。</p>';
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.code){code=b.dataset.code;choose();return}
+ if(b.dataset.save){
+   const f=b.dataset.save,m=materials[code],link=document.createElement('a');
+   link.href=URL.createObjectURL(new Blob([f==='guide'?m.guide:m.pages[f]],{type:'text/html;charset=utf-8'}));
+   link.download=code+'-'+(f==='guide'?'教师核对页':'学生卷'+f)+'.html';document.body.appendChild(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
+ }
+ if(b.id==='switch'){
+   trial=!trial;$('pick').hidden=trial;$('try').hidden=!trial;
+   b.textContent=trial?'‹　回到六课选题':'试评两份草地调查答卷　→';
+   if(trial&&!$('try').innerHTML)evaluate();return;
+ }
+ if(b.id==='reset'){marks={};evaluate();return}
+ if(b.id==='save'){
+   const choices=labels.map((_,i)=>document.querySelector('input[name=g'+i+']:checked'));
+   if(choices.some(x=>!x)){$('error').textContent='请逐项选择。';return}
+   marks[marks.B?'A':'B']=choices.map(x=>Number(x.value));evaluate();$('try').scrollIntoView({block:'start'});
+ }
+});
+choose();
+</script></body></html>

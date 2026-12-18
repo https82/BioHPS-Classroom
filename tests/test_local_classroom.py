@@ -76,6 +76,20 @@ def test_capacity_and_cli(private, monkeypatch, capsys):
     assert "127.0.0.1" in jobs[0] and "8511" in jobs[0] and "classroom.py" in jobs[0]
 
 
+def test_guided_classroom_start(private, monkeypatch, capsys):
+    monkeypatch.setattr(classroom, "ROUNDS", 1000)
+    calls=[]
+    monkeypatch.setattr(cli.subprocess, "call", lambda args, **kw: calls.append(args) or 0)
+    answers=iter(['0','xc','61','2','n','2','y',''])
+    monkeypatch.setattr('builtins.input',lambda _: next(answers))
+    assert cli.main(['--start']) == 0 and not private.exists()
+    assert cli.main(['--start']) == 0 and not calls
+    before=classroom.members(private)
+    assert len(before)==3 and '02号' in capsys.readouterr().out
+    assert cli.main(['--start'])==0 and len(calls)==1 and '127.0.0.1' in calls[0]
+    assert '02号' not in capsys.readouterr().out and classroom.members(private)==before
+
+
 def test_rotation_preserves_records_and_other_sessions(private, monkeypatch):
     monkeypatch.setattr(classroom, "ROUNDS", 1000)
     codes = classroom.create_classroom(1)

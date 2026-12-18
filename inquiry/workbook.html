@@ -61,7 +61,7 @@ const icons={
  H07:'<rect x="3" y="4" width="26" height="24" rx="6"/><path d="M9 16C8 8 23 6 24 15S10 26 9 16Z"/><circle cx="14" cy="14" r="1"/>',
  H16:'<path d="M6 3C6 16 26 16 26 29M26 3C26 16 6 16 6 29M8 7h16M12 12h8M12 20h8M8 25h16"/>'};
 const icon=(c,n)=>'<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 32 32" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round">'+icons[c]+'</svg>';
-let code=codes[0],idx=0;
+let code=__START__,idx=__FOCUS__;
 const saved={};
 function state(c=code,i=idx){
  const key=c+i;

@@ -88,6 +88,10 @@ def student(sid,stage):
                 return
         section(sid,lab,matches,route)
         return
+    if os.environ.get('BIOHPS_LOCAL_CLASS')=='1':
+        from .probe_ui import student_panel
+        if student_panel(sid):
+            return
     completed={r['lesson'] for r in mine if 'submitted' in r['data']}
     html(banner('探知 · BIOHPS　/　'+stage+'实验中心','从一个问题开始，留下你的证据',
                 '先判断，再比较。保存第一版想法，用新的证据改写解释。教学示例与自填观察分开记录。'))
@@ -354,7 +358,11 @@ def teacher(roster):
                 ('待复核报告',sum(r['step']==2 for r in all_rows)),('待学生复测',sum(r['step']==3 for r in all_rows)),
                 ('待教师评价',sum(r['step']==4 for r in all_rows)),
                 ('待点评练习',sum(1 for r in practice.teacher_view(all_rows,roster) if 'review' not in r['data']['practice']))]))
-    view=st.radio('工作区',['报告复核','分组追问','练习点评','学习变化','布置实验','数据导出'],horizontal=True,key='ix_teacher',label_visibility='collapsed')
+    view=st.radio('工作区',['报告复核','分组追问','练习点评','学习变化','隔日独立作答','布置实验','数据导出'],horizontal=True,key='ix_teacher',label_visibility='collapsed')
+    if view=='隔日独立作答':
+        from .probe_ui import teacher_panel
+        teacher_panel(roster,all_rows,demo=os.environ.get('BIOHPS_LOCAL_CLASS')!='1')
+        return
     if view=='练习点评':
         practice_ui.teacher(all_rows,roster,_run)
         return

@@ -20,9 +20,18 @@ if errorlevel 1 (
   "%PYEXE%" -m pip install --disable-pip-version-check -r requirements.txt
   if errorlevel 1 goto failed
 )
+if /I "%~1"=="classroom" (
+  "%PYEXE%" tools\create_classroom.py --start
+  if errorlevel 1 goto classroom_failed
+  exit /b 0
+)
 "%PYEXE%" -m streamlit run app.py --server.address 127.0.0.1 --server.headless false
 if errorlevel 1 goto failed
 exit /b 0
+:classroom_failed
+echo Check the classroom settings above. The demo will not be opened.
+pause
+exit /b 1
 :failed
 echo BioHPS startup failed. Check Python 3.12 and network access on first launch.
 pause

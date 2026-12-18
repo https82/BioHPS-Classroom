@@ -17,13 +17,16 @@ LESSONS = {
 VISIBLE=('context','question','correct','foil','why','hint','reflect')
 
 
-@lru_cache(maxsize=1)
-def workbook():
+@lru_cache(maxsize=25)
+def workbook(start='H24', focus='evidence'):
+    if start not in LESSONS or focus not in FOCUS:
+        raise ValueError('请核对练习课题和重点。')
     payload={code:dict(title=title,cases=[dict(focus=name,**{k:CASES[code][key][k] for k in VISIBLE})
               for key,name in FOCUS.items()]) for code,title in LESSONS.items()}
     sheet=Path(__file__).with_name('workbook.html').read_text(encoding='utf-8')
     content=json.dumps(payload,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
-    return sheet.replace('__COURSES__',content).encode('utf-8')
+    return (sheet.replace('__COURSES__',content).replace('__START__',json.dumps(start))
+            .replace('__FOCUS__',str(list(FOCUS).index(focus))).encode('utf-8'))
 
 
 if __name__=='__main__':
