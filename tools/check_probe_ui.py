@@ -77,7 +77,7 @@ def demo():
         assert DISCUSSION[code] in messages(a)
         click(a,'重做虚构练习')
         assert '保留本份判断' in [b.label for b in a.button]
-    print('PASS six separate virtual grading flows, course-specific prompts, resume and reset',flush=True)
+    print(f'PASS {len(TARGETS)} separate virtual grading flows, course-specific prompts, resume and reset',flush=True)
 
 
 def run(clock):

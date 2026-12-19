@@ -98,7 +98,7 @@ function paint(){
    h+='<h3><label for="words">'+(s.step?'写出你的新解释':'你是怎么想的？')+'</label></h3><textarea id="words" rows="3" maxlength="500" placeholder="写出一个事实，再说明它为什么能支持你的判断。">'+esc(s.step?s.last:s.first)+'</textarea>'+
       '<div class="bar"><span class="mini" id="status" role="alert"></span><button class="primary" id="advance">'+(s.step?'保留新解释，核对选择':'保留初答，查看提示')+'　→</button></div>';
  }else{
-   h+='<div class="quote"><b>我的新解释　</b>'+esc(s.last)+'</div><div class="result"><b>第一次选择'+(s.order[s.choice]==='correct'?'与参考一致':'与参考不同')+'</b><br>'+esc(q.why)+'</div><p class="mini">这里只核对首次选择。请把新解释交给老师或同伴复核。</p><div class="bar line"><button class="secondary" id="print">打印本题记录</button><button class="primary" id="next">'+(count===24?'返回第一题':'下一道未完成练习')+'　→</button></div>';
+   h+='<div class="quote"><b>我的新解释　</b>'+esc(s.last)+'</div><div class="result"><b>第一次选择'+(s.order[s.choice]==='correct'?'与参考一致':'与参考不同')+'</b><br>'+esc(q.why)+'</div><p class="mini">这里只核对首次选择。请把新解释交给老师或同伴复核。</p><div class="bar line"><button class="secondary" id="print">打印本题记录</button><button class="primary" id="next">'+(count===totalCases?'返回第一题':'下一道未完成练习')+'　→</button></div>';
  }
  $('paper').innerHTML=h;
 }
