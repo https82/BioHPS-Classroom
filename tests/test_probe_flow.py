@@ -15,6 +15,22 @@ START = datetime(2026, 12, 15, 9, 30, 20, tzinfo=p.LOCAL)
 MARKS = [True, False, True]
 
 
+def test_download_follows_workbook_template_changes(monkeypatch):
+    from pathlib import Path
+    from inquiry.field_room import portable
+    initial = workbook()
+    bundle = portable()
+    read = Path.read_text
+
+    def updated(path, *args, **kwargs):
+        text = read(path, *args, **kwargs)
+        return text + '<!-- revision -->' if path.name == 'workbook.html' else text
+
+    monkeypatch.setattr(Path, 'read_text', updated)
+    assert workbook() == initial + b'<!-- revision -->'
+    assert portable() != bundle
+
+
 @pytest.fixture
 def clock(monkeypatch, tmp_path):
     monkeypatch.setenv('BIOHPS_DEMO_DB', str(tmp_path/'pilot.sqlite'))

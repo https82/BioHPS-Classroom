@@ -1,6 +1,5 @@
 """Portable classroom. Only curated teaching content goes into the generated pages."""
 import base64
-from functools import lru_cache
 import json
 from pathlib import Path
 
@@ -28,6 +27,5 @@ def resources():
             'teacher.html':kit(), 'practice.html':workbook()}
 
 
-@lru_cache(maxsize=1)
 def portable():
     return room(resources())

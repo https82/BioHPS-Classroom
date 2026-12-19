@@ -1,5 +1,4 @@
 """A zero-account copy for independent home practice. Never include teacher review notes."""
-from functools import lru_cache
 from pathlib import Path
 import json
 
@@ -19,7 +18,6 @@ LESSONS = {
 VISIBLE=('context','question','correct','foil','why','hint','reflect')
 
 
-@lru_cache(maxsize=25)
 def workbook(start='H24', focus='evidence'):
     if start not in LESSONS or focus not in FOCUS:
         raise ValueError('请核对练习课题和重点。')
