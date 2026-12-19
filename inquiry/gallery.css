@@ -146,3 +146,12 @@ body [data-testid=stColumn]:has(.db-workspace-nav-marker) [class*="st-key-db_lef
  body [data-testid=stApp] [data-testid=stMainBlockContainer] .st-key-compact_nav [data-testid=stSelectbox] [data-baseweb=select] > div{border:1px solid #d3e2d8!important;border-radius:12px!important}
  .st-key-folio_shelves [class*="st-key-plate_"]:before{background-image:linear-gradient(90deg,rgba(var(--veil),.98),rgba(var(--veil),.75) 38%,rgba(var(--veil),0) 80%),var(--plates)}
 }
+
+@media(max-width:740px){
+ body [data-testid=stApp] [data-testid=stMainBlockContainer] .st-key-moth_nav[data-testid=stHorizontalBlock]:not(.st-key-bio_toolbar *){
+    display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important
+ }
+ body [data-testid=stApp] [data-testid=stMainBlockContainer] .st-key-moth_nav[data-testid=stHorizontalBlock]>div{
+    width:auto!important;flex:0 0 auto!important
+ }
+}
