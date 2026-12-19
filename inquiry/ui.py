@@ -57,6 +57,8 @@ def card(lab,route,status=''):
     with st.container(border=True):
         met=lab.id+'　/　'+lab.kind+' · '+genre(lab)
         if lab.id in sources.SOURCES: met+=' · 史料挑战'
+        from .studio import cases
+        if lab.id in cases(): met+=' · 自主研究'
         if not lab.page: met+=' · 拓展'
         html(f'<div class="ix-lesson"><div class="ix-mini">{icon(lab.kind)}{e(met)}</div><div class="ix-name">{e(lab.title)}</div><div class="ix-muted">{e(lab.question)}</div></div>')
         st.button(status or '开始探究　→',key=route+'card'+lab.id,on_click=jump,args=(route,lab.id),width='stretch')
@@ -93,15 +95,34 @@ def student(sid,stage):
         if student_panel(sid):
             return
     completed={r['lesson'] for r in mine if 'submitted' in r['data']}
-    html(banner('探知 · BIOHPS　/　'+stage+'实验中心','从一个问题开始，留下你的证据',
-                '先判断，再比较。保存第一版想法，用新的证据改写解释。教学示例与自填观察分开记录。'))
-    html(strip([('基本目录',sum(bool(l.page) for l in by_stage)),('独立拓展',sum(not l.page for l in by_stage)),
-                ('可调模型任务',sum(l.id in SPECS for l in by_stage)),('已交不同任务',len(completed))]))
-    pages=['实验目录','我的任务与反馈']
+    pages=['实验目录','我的任务与反馈','自主研究','证据研读','跨课复核']
+    other=_route(sid,'高中' if stage=='初中' else '初中')
+    if route+'view' not in S and S.get(other+'view') in pages[2:]:
+        S[route+'view']=S[other+'view']
+    from .atlas import cover
     view=st.radio('查看内容',pages,horizontal=True,label_visibility='collapsed',key=route+'view')
+    if view==pages[4]:
+        from .bridge_ui import student as bridge_student
+        return bridge_student(sid)
+    if view in pages[:2]:
+        from .bridge_ui import inbox
+        inbox(sid,route)
+    if view==pages[3]:
+        from .archive_ui import student as study
+        return study(sid,stage,route)
+    if view==pages[2]:
+        from .studio_ui import directory
+        return directory(stage,route,rows)
     if view==pages[0]:
+        from .exhibition import lab_banner
+        lab_banner(stage,len(by_stage),sum(l.id in SPECS for l in by_stage),len(completed))
+        from .archive import personal,STATE
+        inbox=[r for r in personal(sid) if r['phase'] in ('start','asked') and lessons()[r['code']].stage==stage]
+        for r in inbox:
+            st.button('证据研读　·　'+STATE[r['phase']]+'　'+r['data']['case']['title'],key=route+'arc_todo'+str(r['id']),
+                      on_click=S.update,args=({route+'view':pages[3],route+'_arc':r['code']},))
         tasks.lesson_queue(sid,rows,os.environ.get('BIOHPS_LOCAL_CLASS')=='1')
-        with st.expander('带回家练习　·　6 课 24 道离线巩固题'):
+        with st.expander('带回家练习　·　8 课 32 道离线巩固题'):
             from .workbook import workbook
             st.caption('下载后用浏览器打开，可独立练习并打印单题。文件不含班级数据，不会自动提交给老师。')
             st.download_button('下载课后巩固本',workbook(),'BioHPS_Practice.html','text/html',key=route+'workbook')
@@ -117,7 +138,8 @@ def student(sid,stage):
                     st.button('继续探究',key=route+'go'+str(r['id']),on_click=jump,args=(route,lab.id))
                 else:submitted(r,sid,route+'records')
         return
-    left,right,kinds,modes=st.columns([1.35,1.15,.88,.88])
+    with st.container(key='lab_filters'):
+        left,right,kinds,modes=st.columns([1.35,1.15,.88,.88])
     term=left.text_input('名称或编号',placeholder='例如 气孔、光合作用、H16',key=route+'query')
     topic=right.selectbox('章节或主题',['全部主题']+list(dict.fromkeys(x.topic for x in by_stage)),key=route+'topic')
     kind=kinds.selectbox('探究方式',['全部方式','观察','对照','建模','调查','评议'],key=route+'kind')
@@ -153,6 +175,10 @@ def section(sid,lab,rows,route):
     k=route+'_'+lab.id
     html(banner(f'{lab.id}　/　{lab.kind} · {genre(lab)}',lab.title,lab.question))
     show_origin(lab)
+    from .archive import cases as readings
+    if lab.id in readings():
+        st.button('关联研读　·　'+readings()[lab.id]['title'],key=k+'_reading',on_click=S.update,
+                  args=({route:'',route+'view':'证据研读',route+'_arc':lab.id},))
     latest=rows[0] if rows else None
     if latest and latest['step']>=2 and S.get(k+'again')!=latest['id']:
         submitted(latest,sid,k)
@@ -175,6 +201,13 @@ def section(sid,lab,rows,route):
     d=r['data']
     st.caption('已保存初判，刷新后可继续。')
     note(d['prediction']+'　｜　'+(d['reason'] or '尚未说明理由'))
+    if lab.id in ('J46','H18'):
+        from .moth_ui import panel
+        if panel(r,sid,k):
+            return
+    from .studio_ui import notebook
+    if notebook(r,sid,k,route,_run):
+        return
     if lab.id in sources.SOURCES:
         if lab.id=='J01':
             from .optics_lab import render
@@ -194,6 +227,10 @@ def section(sid,lab,rows,route):
     if lab.id in SPECS:device(lab,r,k,sid)
     exhibits(lab,r,k,sid)
     st.markdown('#### 03　用证据解释')
+    if d.get('studio_draft'):
+        st.warning('还有未完成的自主研究。提交主报告后本轮将结束，未完成的研究不会交给教师。')
+    if d.get('studio'):
+        st.caption('提交时会附上完整研究过程。引用模型对照前，先检查它与本课主问题的关系。')
     st.caption('选出 2 至 5 条能相互比较的记录。改变主意和保留原判断都可以，关键是说出依据。')
     pool=db.pool(r)
     draft=d.get('draft',{})
@@ -300,6 +337,9 @@ def exhibits(lab,r,k,sid):
             note(f'{i}　'+t)
 
 def show_report(r,teacher=False):
+    if r['data'].get('moth'):
+        from .moth_ui import replay
+        replay(r['data']['moth'])
     for key,val in transcript(r,teacher):
         if val:
             st.caption(key)
@@ -352,13 +392,21 @@ def personal_summary(sid):
 def teacher(roster):
     prepare()
     all_rows=db.teacher_copy(db.reports(),roster)
-    html(banner('探知 · 教师工作区　/　实验教学','从学生的原话决定下一问',
-                '选择一个实验，查看两份相似结论背后的不同解释。复核后发出迁移问题，再评价证据、推理与结论的边界。'))
-    html(strip([('已交报告人数',len({r['student'] for r in all_rows if 'submitted' in r['data']})),
-                ('待复核报告',sum(r['step']==2 for r in all_rows)),('待学生复测',sum(r['step']==3 for r in all_rows)),
-                ('待教师评价',sum(r['step']==4 for r in all_rows)),
-                ('待点评练习',sum(1 for r in practice.teacher_view(all_rows,roster) if 'review' not in r['data']['practice']))]))
-    view=st.radio('工作区',['报告复核','分组追问','练习点评','学习变化','隔日独立作答','布置实验','数据导出'],horizontal=True,key='ix_teacher',label_visibility='collapsed')
+    view=st.radio('工作区',['报告复核','分组追问','练习点评','学习变化','隔日独立作答','研究记录','证据研读','布置实验','数据导出','跨课复核'],horizontal=True,key='ix_teacher',label_visibility='collapsed')
+    if view in ('报告复核','分组追问','练习点评','布置实验','数据导出'):
+        html(strip([('已交报告人数',len({r['student'] for r in all_rows if 'submitted' in r['data']})),
+                    ('待复核报告',sum(r['step']==2 for r in all_rows)),('待学生复测',sum(r['step']==3 for r in all_rows)),
+                    ('待教师评价',sum(r['step']==4 for r in all_rows)),
+                    ('待点评练习',sum(1 for r in practice.teacher_view(all_rows,roster) if 'review' not in r['data']['practice']))]))
+    if view=='跨课复核':
+        from .bridge_ui import teacher as bridge_teacher
+        return bridge_teacher(roster)
+    if view=='证据研读':
+        from .archive_ui import teacher as read_reports
+        return read_reports(roster)
+    if view=='研究记录':
+        from .studio_ui import teacher
+        return teacher(all_rows,roster)
     if view=='隔日独立作答':
         from .probe_ui import teacher_panel
         teacher_panel(roster,all_rows,demo=os.environ.get('BIOHPS_LOCAL_CLASS')!='1')
@@ -405,6 +453,9 @@ def teacher(roster):
     a,b=st.columns([1.3,1])
     labid=a.selectbox('查看实验',ids,format_func=lambda i:label(lessons()[i]),key='ix_focus')
     chosen=[r for r in all_rows if r['lesson']==labid]
+    if labid in ('J46','H18'):
+        from .moth_class import render as moth_class
+        moth_class(chosen,labid)
     status=b.selectbox('筛选状态',['全部']+[s for i,s in enumerate(db.STATUS) if any(r['step']==i for r in chosen)],key='ix_filter'+labid)
     candidates=[r for r in chosen if status in ('全部',db.STATUS[r['step']])]
     if not candidates:return
@@ -458,6 +509,10 @@ def review_panel(row,roster,k):
                 note(f'{num}　{source}')
         for hint in review.observations(row):
             st.info('本地核对　'+hint)
+        study_pick=None
+        if d.get('studio'):
+            from .studio_review import render
+            study_pick=render(row,k)
         if len(d['explanation'].strip())<4:
             st.info('学生解释很短，请先追问。本次不请求模型。')
         elif os.environ.get('BIOHPS_LOCAL_CLASS')!='1' and not lab.archive:
@@ -507,7 +562,7 @@ def review_panel(row,roster,k):
             draft_key=hashlib.sha256((origin+choices[origin]).encode()).hexdigest()[:12]
             prompt=st.text_area('发给 '+roster[row['student']]+' 的迁移问题',choices[origin],max_chars=400,key=k+'prompt'+draft_key)
             if st.form_submit_button('确认并定向发出',type='primary'):
-                _run(db.publish,ref,prompt,decision,ai,origin,ballot)
+                _run(db.publish,ref,prompt,decision,ai,origin,ballot,study_pick)
     elif row['step']==4:
         st.markdown('#### 对照原解释和迁移回答')
         note('原解释　'+d['explanation']+'\n教师追问　'+d['prompt']+'\n新回答　'+d['reply'])

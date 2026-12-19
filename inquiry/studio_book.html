@@ -1,0 +1,403 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>探知 · BioHPS ｜ 自主研究</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4f2;color:#173d39;font:15px/1.72 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+:root{--g:#106451;--dim:#516c68;--line:#d8e6df}
+button,input,textarea,select{font:inherit;color:inherit}button,select,summary,label{cursor:pointer}
+input,select,textarea,button{border:1px solid #c2d6cd;border-radius:9px;padding:9px 12px;background:white}
+input,textarea{width:100%;cursor:text}textarea{resize:vertical;display:block;line-height:1.65}
+button{font-weight:600;font-size:14px;transition:background .15s}button:hover,summary:hover{background:#e4f3eb}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #d1a154;outline-offset:2px}
+button.main,button[aria-pressed=true]{background:var(--g);color:white;border-color:var(--g)}
+button.main:hover{background:#0c4b40}button:disabled{opacity:.6;cursor:default}
+h1,h2,h3,p,fieldset{margin:0}fieldset{min-width:0;border:0;padding:0}legend{padding:0;font-weight:650;margin-bottom:8px}
+h1{font-size:clamp(23px,2.2vw,32px);line-height:1.42;letter-spacing:.015em}
+h2{font-size:20px;line-height:1.55}h3{font-size:16px}a{color:var(--g);text-underline-offset:3px;overflow-wrap:anywhere}
+small,.muted{font-size:13px;color:var(--dim)}strong{color:#0f6254}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.bound{max-width:1350px;margin:auto;padding:0 30px}header{border-bottom:1px solid var(--line);background:white}
+header>.row{min-height:68px}.brand{font-size:20px;font-weight:800;letter-spacing:.02em}
+.brand i{display:inline-grid;place-items:center;width:34px;height:34px;background:#116551;color:#fff;border-radius:11px;font-style:normal}
+.grid{display:grid;grid-template-columns:244px minmax(0,1fr);gap:24px;padding-top:22px;padding-bottom:52px}
+aside,.panel,.intro{border-radius:17px;border:1px solid var(--line);background:white}
+aside{align-self:start;padding:17px 13px;position:sticky;top:14px;max-height:calc(100vh - 30px);overflow:auto;scrollbar-width:thin}
+aside h2{font-size:17px}aside select{width:100%;margin-top:10px;font-size:14px;padding:8px;background:#f4f8f6}
+nav h3{font-size:13px;color:#56726c;margin:16px 6px 3px}nav button{display:block;text-align:left;width:100%;background:none;border:1px solid transparent;line-height:1.5;padding:8px;overflow-wrap:anywhere;font-size:14px}
+nav button b{font-size:12px;letter-spacing:.04em;opacity:.8;margin-right:8px;font-variant-numeric:tabular-nums}
+nav button[aria-pressed=true]{color:#0c614e;border-color:#b7decf;background:#e6f4ee}
+.progress{border-radius:6px;background:#e0eae5;height:6px;margin:9px 0;overflow:hidden}.progress i{display:block;background:#14836a;height:100%}
+main{min-width:0}.intro{background:#123f3b;color:white;padding:24px 27px;border:0;position:relative;overflow:hidden}
+.intro:after{content:"";position:absolute;top:-94px;right:-91px;width:210px;height:210px;border-radius:100%;border:1px solid #ffffff2a;box-shadow:0 0 0 20px #ffffff08,0 0 0 45px #ffffff08,0 0 0 73px #ffffff08;pointer-events:none}
+.intro small{color:#a2e0c8;letter-spacing:.08em}.intro h1{margin:5px 0 9px}.intro p{color:#e1f1ed;max-width:90%}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:15px 0 0}.steps div{border-bottom:3px solid #d5e1dc;color:#61746e;padding:5px 0 10px;font-size:14px}
+.steps .here{border-color:#14715e;color:#0b5446;font-weight:750}.steps .past{border-color:#8ac5ae;color:#1d705b}
+.panel{padding:21px 23px;margin-top:16px;display:grid;gap:15px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.claim,.tint,.amber,.note{border-radius:11px;padding:14px 16px}.claim{background:#edf6f2}.claim:last-child{background:#edf3f9}
+.claim b{display:block;margin-bottom:5px;color:#11614e}.claim:last-child b{color:#305f89}
+.tint{background:#eff6f3}.amber{background:#fff6df;color:#6c4c20}.note{background:#f6f8f7;border-left:3px solid #1c846b;white-space:pre-wrap;overflow-wrap:anywhere}
+.source{border-left:3px solid #d5a14c;padding-left:14px;display:grid;gap:6px}
+.opt{display:flex;gap:8px;flex-wrap:wrap}.opt label{position:relative;display:flex;align-items:center;gap:5px;border-radius:9px;border:1px solid #cfdfd7;padding:7px 10px;font-size:14px}
+.opt input{width:auto;accent-color:#0c6451;margin:0;cursor:pointer}.opt label:has(:checked){background:#e4f3ed;color:#0c5b49;border-color:#72aa97}
+.field{display:grid;gap:6px;font-weight:650;margin-top:2px}.field textarea,.field input{font-weight:400}
+.device{display:grid;gap:10px;border-radius:14px;border:1px solid var(--line);padding:14px;min-width:0}
+.device svg{display:block;width:100%;height:auto;border-radius:9px}.device label{display:flex;align-items:center;justify-content:space-between;font-size:14px;gap:9px}
+.device select{min-width:0;max-width:65%;padding:5px 7px;font-size:14px}.device h3{color:#176452}.device:last-child h3{color:#345f8c}
+.read{display:grid;gap:9px}.read .bar{height:11px;background:#edf1f0;border-radius:8px;overflow:hidden}.read .bar span{display:block;height:100%;background:#21856d;border-radius:8px}
+.read:nth-child(2) .bar span{background:#4f80ac}.read b{font-size:20px}.read small{display:block}
+.bars{display:grid;gap:9px}.axis{display:flex;gap:8px;align-items:center;font-size:13px}.axis b{min-width:56px;text-align:right}.axis i{display:block;flex:1;background:#e8efeb;border-radius:7px;height:10px}.axis em{display:block;border-radius:7px;background:#368875;height:100%}
+.axis:nth-child(even) em{background:#4179a3}
+details{min-width:0}summary{color:#16594f;line-height:1.6;font-weight:650;padding:6px 0}details[open] summary{margin-bottom:8px}
+.logs{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}.logs+ .logs{margin-top:12px}
+.small-btn{padding:5px 12px;font-size:13px}.pill{padding:4px 10px;border-radius:99px;background:#eaf4ef;font-size:13px;color:#165749}
+dialog{color:inherit;width:min(450px,93vw);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 18px 70px #123f3b22}
+dialog::backdrop{background:#102e2d66}dialog>div{display:grid;gap:12px}dialog .row>button.main{width:auto}
+#backupMsg:empty{display:none}#backupMsg{white-space:pre-line}#overwrite{width:auto;accent-color:var(--g)}
+.foot .row{flex-shrink:0}#status:not(:empty){padding:9px 13px;background:#e1f3ec;border-radius:10px;margin-bottom:12px}
+.foot{padding:15px 2px;display:flex;justify-content:space-between;gap:12px;align-items:center}.error{color:#8a3616;font-weight:600}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+td,th{border-bottom:1px solid #dce7e3;padding:9px 6px}th{background:#edf5f1;color:#2f554f;text-align:left}
+.mobile{display:none}.print{display:none}
+@media(max-width:1000px){.bound{padding-left:18px;padding-right:18px}.grid{grid-template-columns:203px minmax(0,1fr);gap:12px}.panel,.intro{padding:18px}.intro p{max-width:none}}
+@media(max-width:850px){.grid{display:block;padding-top:13px}.mobile{display:block}aside{display:none}aside.open{display:block;position:relative;top:0;max-height:54vh;margin-bottom:14px}header>.row{min-height:60px}.brand{font-size:17px}.tagline{display:none}.bound{padding-left:13px;padding-right:13px}.intro,.panel{border-radius:13px;padding:16px}.steps{gap:5px}.steps div{font-size:13px}header .pill{display:none}}
+@media(max-width:580px){.cols{grid-template-columns:minmax(0,1fr);gap:10px}.steps div{font-size:12px}.panel{gap:12px}.opt label{flex:1 0 43%;padding:7px;font-size:13px}.device{gap:7px;padding:10px}.device svg{max-height:145px}.main{width:100%}.foot{flex-wrap:wrap}.row{gap:8px}.axis{font-size:12px}td,th{padding:8px 3px}}
+@page{size:A4;margin:16mm}
+@media print{body{background:white;font-size:12px}header,aside,.grid,.mobile,#app{display:none!important}.print{display:block}h1{font-size:20px}h2{font-size:16px}h3{font-size:14px}.panel{margin-top:8px;padding:10px;gap:6px}.logs,.note,.tint,.claim{break-inside:avoid}.print .note{padding:7px}.print>*{margin-bottom:8px}}
+</style></head><body>
+<header><div class="bound row between"><div class="row"><div class="brand"><i>✳</i> 探知 · BioHPS</div><span class="tagline muted">自主研究　/　实验设计与证据推理</span></div>
+<div class="row"><span class="pill">离线使用　·　无需账号</span><button class="small-btn" id="backup" aria-haspopup="dialog">存取进度</button><button class="mobile small-btn" id="menu" aria-controls="side" aria-expanded="false">选课　⌄</button></div></div></header>
+<dialog id="files" aria-labelledby="fileTitle"><div>
+<div class="row between"><h2 id="fileTitle">存取研究进度</h2><button class="small-btn" id="closeFiles">关闭</button></div>
+<p id="fileSummary"></p>
+<div class="row"><button class="main" id="saveDraft">下载进度</button><button id="loadDraft">选择进度文件</button><input type="file" accept=".json,application/json" id="fileInput" hidden></div>
+<small>关闭或刷新前请下载 JSON 文件。下次打开本页，选择这个文件即可继续。作答只留在个人文件中，请妥善保管。仅用虚构信息。</small>
+<p id="backupMsg" class="tint" role="status"></p>
+<label id="replaceLine" hidden><input type="checkbox" id="overwrite"> 用文件中的版本替换冲突课题，将丢弃这些课题在本页的作答</label>
+<div class="row" id="fileActions"><button class="main" id="applyDraft" hidden>确认导入</button></div>
+</div></dialog>
+<div class="grid bound"><aside id="side"><div class="row between"><h2>研究课题</h2><small id="count"></small></div><div class="progress"><i id="done"></i></div>
+<select id="filter" aria-label="学段筛选"><option>全部学段</option><option>初中</option><option>高中</option></select><nav id="nav" aria-label="选择研究课题"></nav></aside>
+<main><div id="status" role="status"></div><div id="app"></div><div class="foot"><small>切课保留作答。刷新或关闭前请下载进度。仅用虚构内容。资料原文链接需联网。</small><div class="row"><button class="small-btn" id="backupEnd" aria-haspopup="dialog">存取进度</button><button class="small-btn" id="reset">重做本课</button></div></div></main></div>
+<section id="print" class="print"></section>
+<script>
+const {bank,pred,start,verdict,limit}=__LABS__;
+const $=id=>document.getElementById(id),codes=Object.keys(bank),saved={};
+const esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const target=location.hash.slice(1);
+let code=Object.hasOwn(bank,target)?target:'H10',q,s;
+const tags=['读资料','做对照','换情境','回看证据'];
+const grade=k=>k[0]==='J'?'初中':'高中';
+const bit=(n,i)=>(n>>(2-i))&1;
+const value=(n,i)=>q.factors[i][bit(n,i)+1];
+const desc=n=>q.factors.map((f,i)=>f[0]+' '+value(n,i)).join(' · ');
+const mean=n=>q.averages[n],num=x=>String(+x.toPrecision(6));
+function compare(a,b,lesson=q){
+ const changes=[0,1,2].filter(i=>bit(a,i)!==bit(b,i));
+ const axis=changes.length===1?changes[0]:null;
+ const diff=lesson.averages[b]-lesson.averages[a];
+ let note=changes.length>1?'同时改变了'+changes.map(i=>lesson.factors[i][0]).join('、')+'，不能把差异单独归给其中一项。':axis===2?'只改变了背景条件。两种解释都限定在同一背景下。':axis===null?'两组设置相同，重读同一组会重复原数据。':'只改变了'+lesson.factors[axis][0]+'，其余条件相同。';
+ return {a,b,axis,diff,note,against:diff?(axis===0?2:axis===1?1:0):0};
+}
+function planError(t,tests){
+ if(t.a===t.b)return t.note;
+ if(tests.some(u=>(u.a===t.a&&u.b===t.b)||(u.a===t.b&&u.b===t.a)))return '这对条件已经试过。交换左右不会增加新数据。';
+ const missing=[0,1].filter(i=>!tests.some(u=>u.axis===i));
+ if(limit-tests.length<=missing.length&&!missing.includes(t.axis))return '请把最后的位置留给还未比较的因素。试试建议对照。';
+}
+function plan(){
+ const used=(a,b)=>s.tests.some(t=>(a===t.a&&b===t.b)||(a===t.b&&b===t.a));
+ const base=s.tests.length?s.tests.at(-1).a:1;
+ for(let i=0;i<2;i++)if(!s.tests.some(t=>t.axis===i))return [base,base^(4>>i),'只改变还未单独检验的因素，保持其余条件相同。'];
+ for(const t of [...s.tests].reverse())if(t.axis===0||t.axis===1){
+   const z=t.axis===0?2:4;
+   if(!t.against&&!used(t.a^z,t.b^z))return [t.a^z,t.b^z,'刚才两组相同。把另一个因素一起换一档，再做这组比较。'];
+ }
+ for(const t of [...s.tests].reverse())if((t.axis===0||t.axis===1)&&!used(t.a^1,t.b^1))return [t.a^1,t.b^1,'换个背景，检验刚才的差异还能不能重现。'];
+ for(let a=0;a<8;a++)for(const z of [2,4])if(!used(a,a^z))return [a,a^z,'再找一对尚未做过的比较。'];
+}
+function navigation(){
+ const n=Object.values(saved).filter(w=>w.step===3).length;
+ $('count').textContent=n+' / '+codes.length+' 完成';$('done').style.width=n/codes.length*100+'%';
+ $('nav').innerHTML=[...new Set(codes.map(k=>bank[k].theme))].map(theme=>{
+   let items=codes.filter(k=>bank[k].theme===theme&&($('filter').value==='全部学段'||grade(k)===$('filter').value));
+   return items.length?'<h3>'+theme+'</h3>'+items.map(k=>'<button data-code="'+k+'" aria-pressed="'+(code===k)+'"><b>'+k+'</b>'+esc(bank[k].title)+(saved[k]?.step===3?' ✓':started(saved[k])?' · 待续':'')+'</button>').join(''):'';
+ }).join('');
+}
+function radio(name,title,options){
+ return '<fieldset><legend>'+title+'</legend><div class="opt">'+options.map((opt,i)=>'<label><input type="radio" name="'+name+'" value="'+i+'" '+(s[name]===i?'checked':'')+'>'+opt+'</label>').join('')+'</div></fieldset>';
+}
+const field=(name,title,max=400)=>'<label class="field">'+esc(title)+'<textarea rows="2" maxlength="'+max+'" id="'+name+'">'+esc(s[name]||'')+'</textarea></label>';
+const act=(id,label)=>'<div class="row between"><span role="alert" class="error" id="error"></span><button class="main" id="'+id+'">'+label+'　→</button></div>';
+function claims(){
+ return '<div class="cols">'+q.claims.map((v,i)=>'<div class="claim"><b>解释'+('甲乙'[i])+'</b>'+esc(v)+'</div>').join('')+'</div>';
+}
+function source(){
+ return '<div class="source"><a href="'+esc(q.url)+'" target="_blank" rel="noopener noreferrer">'+esc(q.source)+'　↗</a><p>'+esc(q.history)+'</p></div>';
+}
+function intro(){
+ return '<div class="panel">'+claims()+'<small>两种解释都限定在相同的'+esc(q.factors[2][0])+'条件下。下面是资料转述，后面的读数为虚构模型数据。</small>'+source()+
+ radio('pre','读完资料，你更倾向哪种解释？',start)+field('why',q.bridge)+act('begin','保留想法，开始设计')+'</div>';
+}
+function group(n,label,name){
+ return '<section class="device"><h3>'+label+'</h3><div id="fig'+name+'">'+q.images[n]+'</div>'+q.factors.map((f,i)=>'<label>'+esc(f[0])+'<select data-set="'+name+'" data-bit="'+i+'" aria-label="'+label+' '+esc(f[0])+'">'+[0,1].map(j=>'<option value="'+j+'" '+(bit(n,i)===j?'selected':'')+'>'+esc(f[j+1])+'</option>').join('')+'</select></label>').join('')+'</section>';
+}
+function record(t,i){
+ const max=Math.max(...[t.a,t.b].map(n=>Math.abs(mean(n))),1);
+ return '<section class="logs"><h3>第 '+(i+1)+' 对　·　'+esc(q.metric)+'（'+esc(q.unit)+'）</h3><p class="note">预测　'+pred[t.prediction]+'　'+esc(t.reason)+'</p><div class="cols">'+[t.a,t.b].map((n,j)=>'<div class="read"><small>'+('左右'[j])+'组　'+esc(desc(n))+'</small><div class="row between"><span>'+q.trials[n].join(' 、 ')+'</span><b>均值 '+num(mean(n))+'</b></div><div class="bar"><span style="width:'+Math.abs(mean(n))/max*100+'%"></span></div></div>').join('')+'</div><p class="tint">右减左　'+num(t.diff)+' '+esc(q.unit)+'。'+esc(t.note)+'</p></section>';
+}
+function valid(){
+ return [0,1].map(i=>s.tests.map((t,index)=>({...t,index})).filter(t=>t.axis===i));
+}
+function design(){
+ const n=s.tests.length,pairs=valid(),ready=pairs.every(v=>v.length);
+ let h='<div class="panel">'+claims()+'<details><summary>重读资料与初判</summary>'+source()+'<p class="note">'+start[s.pre]+'　'+esc(s.why)+'</p></details>';
+ if(n)h+=record(s.tests.at(-1),n-1)+'<details><summary>完整研究日志　·　'+n+' 对</summary>'+s.tests.map(record).join('')+'</details>';
+ h+='<div class="row">'+pairs.map((p,i)=>'<span class="pill">只改'+esc(q.factors[i][0])+'　'+p.length+' 对</span>').join('')+'</div>';
+ if(!ready)h+='<p>分别只改变一个争议因素，至少做两对比较。允许设计失误，保留尝试后再改进。</p>';
+ h+='</div>';
+ if(ready)h+='<div class="panel"><h2>哪些解释遇到反例？</h2><p>各选一对，只用这两对作出判断。相同均值不能证明某个因素永远无关。</p>'+pairs.map((p,i)=>'<label class="field">只改'+esc(q.factors[i][0])+'<select id="pick'+i+'">'+p.map(t=>'<option value="'+t.index+'" '+(s['pick'+i]===t.index?'selected':'')+'>第 '+(t.index+1)+' 对　'+num(mean(t.a))+' → '+num(mean(t.b))+' '+esc(q.unit)+'</option>').join('')+'</select></label>').join('')+radio('choice','所选记录能反驳哪种解释？',verdict)+field('argument','用两对数据说明理由',600)+field('boundary','还有什么没有检验？',360)+'<span class="error" role="alert" id="warn"></span><button id="argue" class="main">保留判断，进入新情境　→</button></div>';
+ if(n>=limit)return h;
+ let offer=plan();
+ return h+'<div class="panel" id="controls"><div class="row between"><h2>设计第 '+(n+1)+' 对比较</h2>'+(offer?'<button id="hint">试用一组建议对照</button>':'')+'</div><p class="muted">图示只表示设置。每组给出三个固定读数，按算术平均数比较。重读不是新样本。</p>'+(s.hint?'<p class="amber">'+esc(s.hint)+'</p>':'')+'<div class="cols">'+group(s.a,'左组','a')+group(s.b,'右组','b')+'</div>'+radio('prediction','预计哪一边的均值更高？',pred)+field('planWhy','为什么选这两组？',240)+act('read','锁定预测并读取数据')+'</div>';
+}
+function answer(){
+ const [x,y]=s.chosen.map(i=>s.tests[i]);
+ const expected=x.against|y.against;
+ let extra='';
+ const alternatives=s.tests.map(t=>[t.a,t.b]);
+ for(let a=0;a<8;a++)for(const z of [2,4])if(a<(a^z))alternatives.push([a,a^z]);
+ for(const [a,b] of alternatives){
+   const t=compare(a,b);
+   if(t.against&~expected){
+     const known=s.tests.some(u=>(u.a===a&&u.b===b)||(u.a===b&&u.b===a));
+     extra=(known?'再看一对做过但未选的比较':'新发现 · 有一对条件还没比较')+'。'+desc(a)+'，均值 '+num(mean(a))+'。只把'+q.factors[t.axis][0]+'换成'+value(b,t.axis)+'，均值为 '+num(mean(b))+'。这对记录还能反驳'+(t.against===1?'甲':'乙')+'。';break;
+   }
+ }
+ const note=s.chosen.map(i=>{
+    const t=s.tests[i];
+    return '第 '+(i+1)+' 对只改了'+q.factors[t.axis][0]+(t.against?'，均值不同，反驳了排除该因素的解释'+(t.against===1?'甲':'乙')+'。':'，均值相同。只说明这组条件下未看到变化。');
+ }).join('');
+ return '<div class="panel"><h2>从初判回到证据</h2><p class="note">读资料后　'+start[s.pre]+'　'+esc(s.why)+'</p><p class="note">用第 '+s.chosen.map(i=>i+1).join('、')+' 对判断　'+verdict[s.choice]+'<br>'+esc(s.argument)+'<br>边界　'+esc(s.boundary)+'</p>'+
+ '<p class="tint"><b>'+(s.choice===expected?'选项与所选对照一致':'所选对照需要再核对')+'</b><br>'+esc(note)+'</p><p class="amber">'+esc(extra||'你找齐了本表中可以排除的解释。仍不能排除其他机制或推广到表外条件。')+'</p></div>';
+}
+function matrix(){
+ const seen=new Set(s.tests.flatMap(t=>[t.a,t.b])),max=Math.max(1,...q.averages.map(Math.abs));
+ let blocks=[0,1].map(bg=>{
+   let rows='';
+   for(let i=bg;i<8;i+=2)rows+='<div class="axis"><span>'+esc(value(i,0)+' / '+value(i,1))+'</span><i><em style="width:'+Math.abs(mean(i))/max*100+'%"></em></i><b>'+num(mean(i))+'</b></div>';
+   return '<section class="bars"><h3>'+esc(q.factors[2][0]+' · '+value(bg,2))+'</h3>'+rows+'</section>';
+ }).join('');
+ return '<div class="panel"><h2>把没做过的条件也放进来</h2><small>'+esc(q.metric)+'（'+esc(q.unit)+'） · 每条为三个读数的均值。两图用同一刻度。</small><div class="cols">'+blocks+'</div><p>'+esc(q.analysis)+'</p>'+
+ '<details><summary>查看 8 组原始读数 · 其中 '+seen.size+' 组由你亲自选过</summary><div class="scroll"><table><thead><tr><th>来源</th><th>条件</th><th>三次读数</th><th>均值</th></tr></thead><tbody>'+q.trials.map((r,i)=>'<tr><td>'+(seen.has(i)?'已选':'补看')+'</td><td>'+esc(desc(i))+'</td><td>'+r.join(' / ')+'</td><td>'+num(mean(i))+'</td></tr>').join('')+'</tbody></table></div></details></div>';
+}
+function transfer(){
+ return '<div class="panel"><h2>换个情境，再独立解释一次</h2><p>'+esc(q.transfer)+'</p>'+field('reply','你的解释与依据',600)+act('finish','提交并查看完整模型')+'</div>';
+}
+function result(){
+ return answer()+matrix()+'<div class="panel"><h2>新情境复核</h2><p>'+esc(q.transfer)+'</p><p class="note">'+esc(s.reply)+'</p><p><strong>核对要点　</strong>'+esc(q.anchor)+'</p><small>这里只核对所选对照与反例选项。书面解释请交给老师或同伴复核。</small><details><summary>重读资料与全部设计</summary>'+source()+s.tests.map(record).join('')+'</details>'+
+ '<div class="row"><button id="printNow">打印研究档案</button><button id="export">下载个人档案</button><button id="next" class="main">探索下一课　→</button></div></div>';
+}
+function artifact(){
+ return '<h1>'+code+'　'+esc(q.title)+'</h1><small>探知 · BioHPS　自主研究　｜　虚构模型数据，非真实实验记录　｜　不计分</small><p>'+esc(q.scene)+'</p>'+claims()+source()+'<p>'+esc(q.bridge)+'</p>'+answer()+
+ '<h2>新情境</h2><p>'+esc(q.transfer)+'</p><p class="note">'+esc(s.reply)+'</p><h2>我的全部设计</h2>'+s.tests.map(record).join('')+'<h2>完整模型核对</h2><p>'+esc(q.analysis)+'</p><p>'+esc(q.anchor)+'</p>';
+}
+function paint(top=true){
+ q=bank[code];s=saved[code]??(saved[code]={step:0,a:1,b:7,tests:[]});navigation();
+ const panel=[intro,design,transfer,result][s.step]();
+ $('app').innerHTML='<section class="intro"><small>'+grade(code)+'　 /　'+q.theme+'　 /　'+code+'</small><h1>'+esc(q.title)+'</h1><p>'+esc(q.scene)+'</p></section><div class="steps">'+tags.map((v,i)=>'<div class="'+(i===s.step?'here':i<s.step?'past':'')+'">'+(i<s.step?'✓ ':'0'+(i+1)+'　')+v+'</div>').join('')+'</div>'+panel;
+ $('print').innerHTML=s.step===3?artifact():'请完成本课后再打印个人研究档案。';
+ if(top)window.scrollTo(0,0);
+}
+function error(message,id='error'){
+ const node=$(id)||$('warn');node.textContent=message;node.scrollIntoView({block:'nearest'});
+}
+function write(){
+ for(const f of document.querySelectorAll('#app textarea'))s[f.id]=f.value;
+ for(const f of document.querySelectorAll('#app input:checked'))s[f.name]=+f.value;
+ for(const f of document.querySelectorAll('select[id^=pick]'))s[f.id]=+f.value;
+}
+const meaningful=v=>typeof v==='string'&&(v.match(/[\p{L}\p{N}]/gu)||[]).length>=2;
+function validText(...names){return names.every(k=>meaningful(s[k]))}
+// Progress files contain inputs only. Recompute every observation and judgement from this book.
+const format='BioHPS.studio/1',maxSize=1024*1024;
+const started=w=>Boolean(w&&(w.step||w.pre!==undefined||w.why));
+const textLimits={why:400,planWhy:240,argument:600,boundary:360,reply:600};
+const fields=['pre','prediction','pick0','pick1','choice',...Object.keys(textLimits)];
+function draft(k){
+ const w=saved[k],tests=w.tests.map(({a,b,prediction,reason})=>({a,b,prediction,reason}));
+ const data={title:bank[k].title,step:w.step,a:w.a,b:w.b,tests};
+ for(const name of fields)if(w[name]!==undefined&&w[name]!=='')data[name]=w[name];
+ return data;
+}
+const entries=()=>codes.filter(k=>started(saved[k])).map(k=>[k,draft(k)]);
+function validateFile(file){
+ const check=ok=>{if(!ok)throw new Error('Invalid progress')};
+ const index=(n,count)=>Number.isInteger(n)&&n>=0&&n<count;
+ const record=(v,required,optional=[])=>{
+   check(v&&typeof v==='object'&&!Array.isArray(v));
+   check(required.every(k=>Object.hasOwn(v,k))&&Object.keys(v).every(k=>required.includes(k)||optional.includes(k)));
+ };
+ record(file,['format','active','courses']);check(file.format===format&&codes.includes(file.active));
+ record(file.courses,[],codes);
+ const rows=Object.entries(file.courses);
+ check(rows.length>0);
+ const validated=new Map();
+ for(const [k,d] of rows){
+   record(d,['title','step','a','b','tests'],fields);
+   check(d.title===bank[k].title&&index(d.step,4)&&index(d.a,8)&&index(d.b,8));
+   check(Array.isArray(d.tests)&&d.tests.length<=limit&&started(d));
+   for(const [name,max] of Object.entries(textLimits)){
+     if(d[name]!==undefined)check(typeof d[name]==='string'&&d[name].length<=max);
+   }
+   for(const [name,opts] of [['pre',start],['choice',verdict],['prediction',pred]]){
+     if(d[name]!==undefined)check(index(d[name],opts.length));
+   }
+   const w={step:d.step,a:d.a,b:d.b,tests:[]};
+   for(const name of fields)if(d[name]!==undefined)w[name]=d[name];
+   if(!w.step)check(!d.tests.length&&w.a===1&&w.b===7);
+   else check(w.pre!==undefined&&meaningful(w.why));
+   if(!w.step||d.tests.length===limit)check(w.planWhy===undefined&&w.prediction===undefined);
+   for(const t of d.tests){
+     record(t,['a','b','prediction','reason']);
+     check(index(t.a,8)&&index(t.b,8)&&index(t.prediction,pred.length));
+     check(meaningful(t.reason)&&t.reason.length<=textLimits.planWhy);
+     const trial=compare(t.a,t.b,bank[k]);
+     check(!planError(trial,w.tests));
+     w.tests.push({...trial,prediction:t.prediction,reason:t.reason});
+   }
+   const ready=[0,1].every(axis=>w.tests.some(t=>t.axis===axis));
+   for(const axis of [0,1]){
+     const pick=w['pick'+axis];
+     if(pick!==undefined)check(ready&&index(pick,w.tests.length)&&w.tests[pick].axis===axis);
+   }
+   if(!ready)check(w.choice===undefined&&w.argument===undefined&&w.boundary===undefined);
+   if(w.step<2)check(w.reply===undefined);
+   else {
+     check(ready&&w.pick0!==undefined&&w.pick1!==undefined&&w.choice!==undefined);
+     check(meaningful(w.argument)&&meaningful(w.boundary));
+     w.chosen=[w.pick0,w.pick1];
+     if(w.step===3)check(meaningful(w.reply));
+   }
+   validated.set(k,w);
+ }
+ return {active:file.active,courses:validated};
+}
+function download(name,content,type){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+const backedUp=new Map();
+// Warn on accidental tab close without writing anything to the browser's persistent storage.
+window.addEventListener('beforeunload',event=>{
+ write();
+ if(entries().some(([k,data])=>backedUp.get(k)!==JSON.stringify(data))){
+   event.preventDefault();event.returnValue=true;
+ }
+});
+let pending,request=0;
+function clearPreview(message=''){
+ ++request;pending=null;
+ $('fileInput').value='';$('backupMsg').textContent=message;
+ $('applyDraft').hidden=true;$('replaceLine').hidden=true;$('overwrite').checked=false;
+}
+function previewCount(){
+ const count=pending.courses.size-($('overwrite').checked?0:pending.conflicts.length);
+ $('applyDraft').textContent='确认导入 '+count+' 课';
+ $('applyDraft').disabled=!count;
+}
+$('overwrite').addEventListener('change',previewCount);
+$('files').addEventListener('close',()=>clearPreview());
+$('fileInput').addEventListener('change',async event=>{
+ const file=event.target.files[0];if(!file)return;
+ clearPreview('正在核对进度文件…');const token=request;
+ if(file.size>maxSize){clearPreview('文件过大。请选择本页下载的 1 MB 以内的进度文件。');return}
+ try{
+   const text=await file.text();
+   if(token!==request||!$('files').open)return;
+   pending=validateFile(JSON.parse(text));
+   const keys=[...pending.courses.keys()];
+   pending.conflicts=keys.filter(k=>started(saved[k]));
+   const completed=keys.filter(k=>pending.courses.get(k).step===3).length;
+   $('backupMsg').textContent='可导入 '+keys.length+' 课，其中完成 '+completed+' 课。'+
+     (pending.conflicts.length?'\n本页已作答 '+pending.conflicts.join('、')+'。默认保留本页版本。建议先下载当前进度。':'只添加文件中的课题。');
+   $('replaceLine').hidden=!pending.conflicts.length;$('applyDraft').hidden=false;previewCount();
+ }catch{
+   if(token===request)clearPreview('文件损坏或版本不匹配。请使用本页下载的 JSON 进度文件。现有作答已保留。');
+ }
+});
+function applyFile(){
+ if(!pending)return;
+ const imported=[];
+ for(const [k,w] of pending.courses){
+   if(started(saved[k])&&!$('overwrite').checked)continue;
+   saved[k]=w;backedUp.set(k,JSON.stringify(draft(k)));imported.push(k);
+ }
+ if(!imported.length)return;
+ code=imported.includes(pending.active)?pending.active:imported[0];
+ $('filter').value='全部学段';$('files').close();toggle(false);paint();
+ $('status').textContent='已导入 '+imported.length+' 课。读数与判断已根据本页模型重新计算。';
+}
+function toggle(open){$('side').classList.toggle('open',open);$('menu').setAttribute('aria-expanded',String(open))}
+document.addEventListener('change',ev=>{
+ const b=ev.target;
+ if(b.id==='filter'){navigation();return}
+ const name=b.dataset.set;
+ if(name){
+   const mask=4>>Number(b.dataset.bit);
+   s[name]=Number(b.value)?s[name]|mask:s[name]&~mask;
+   $('fig'+name).innerHTML=q.images[s[name]];
+ }
+});
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ write();$('status').textContent='';
+ if(b.dataset.code){code=b.dataset.code;toggle(false);paint();return}
+ switch(b.id){
+ case 'backup':case 'backupEnd':{
+   clearPreview();const files=entries(),finished=files.filter(([,w])=>w.step===3).length;
+   $('fileSummary').textContent=files.length?'本页有 '+(files.length-finished)+' 课待续，'+finished+' 课完成。下载时包含全部作答。':'尚未作答。可以导入之前下载的研究进度。';
+   $('saveDraft').disabled=!files.length;$('files').showModal();return}
+ case 'closeFiles':$('files').close();return;
+ case 'saveDraft':{
+   const records=entries(),content=JSON.stringify({format,active:code,courses:Object.fromEntries(records)});
+   const stamp=new Date().toISOString().replace(/\D/g,'').slice(0,14);
+   download('BioHPS-研究进度-'+stamp+'.json',content,'application/json;charset=utf-8');
+   for(const [k,data] of records)backedUp.set(k,JSON.stringify(data));
+   clearPreview('已请求下载 '+records.length+' 课。关闭前请确认下载目录里有 JSON 文件。');return}
+ case 'loadDraft':$('fileInput').click();return;
+ case 'applyDraft':applyFile();return;
+ case 'menu':toggle(!$('side').classList.contains('open'));return;
+ case 'reset':if(!confirm('清空本课的作答与研究记录？其他课程不受影响。'))return;delete saved[code];break;
+ case 'begin':
+   if(s.pre===undefined||!validText('why'))return error('先选一项，再写下自己的想法。');
+   s.step=1;break;
+ case 'hint':{
+   const p=plan();if(!p)return;
+   [s.a,s.b,s.hint]=p;paint(false);$('controls').scrollIntoView({block:'start'});return}
+ case 'read':{
+   const t=compare(s.a,s.b);
+   const issue=planError(t,s.tests);if(issue)return error(issue);
+   if(s.prediction===undefined||!validText('planWhy'))return error('请选择预测，写下选择这两组的理由。');
+   s.tests.push({...t,prediction:s.prediction,reason:s.planWhy});
+   delete s.prediction;delete s.planWhy;delete s.hint;paint(false);
+   document.querySelector('.logs').scrollIntoView({block:'start'});return}
+ case 'argue':
+   if(s.choice===undefined||!validText('argument','boundary'))return error('请选择反例判断，写明证据与局限。','warn');
+   s.chosen=[s.pick0,s.pick1];s.step=2;break;
+ case 'finish':if(!validText('reply'))return error('请先独立写出理由。');s.step=3;break;
+ case 'printNow':window.print();return;
+ case 'export':{
+   const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+code+' 研究档案</title><style>'+document.querySelector('style').textContent+'.print{display:block;max-width:850px;margin:20px auto;padding:18px;background:white}</style><body><div class="print">'+artifact()+'</div></body></html>';
+   download(code+'-自主研究.html',html,'text/html;charset=utf-8');return}
+ case 'next':{
+   const i=codes.indexOf(code),all=[...codes.slice(i+1),...codes.slice(0,i+1)];
+   code=all.find(c=>saved[c]?.step!==3)||all[0];$('filter').value='全部学段';break}
+ default:return;
+ }
+ paint();
+});
+paint();
+</script></body></html>

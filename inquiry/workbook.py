@@ -7,6 +7,8 @@ from .practice import FOCUS
 from .transfer_cases import CASES
 
 LESSONS = {
+    'J46': '保护色与发现顺序',
+    'H18': '自然选择与基因频率',
     'H24': '草地调查',
     'J01': '显微镜与标尺',
     'J34': '呼吸运动',

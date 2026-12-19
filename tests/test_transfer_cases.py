@@ -11,7 +11,7 @@ from inquiry.review import SCAFFOLDS
 from inquiry.transfer_cases import CASES
 
 
-CODES = ('J01', 'J24', 'J34', 'H07', 'H16', 'H24')
+CODES = ('J01', 'J24', 'J34', 'J46', 'H07', 'H16', 'H18', 'H24')
 FOCI = ('evidence', 'reasoning', 'boundary', 'extend')
 FIELDS = {'context', 'question', 'correct', 'foil', 'why', 'hint', 'reflect', 'coach'}
 

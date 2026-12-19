@@ -11,8 +11,8 @@ from inquiry.probe_cases import PROBES
 from inquiry.transfer_cases import CASES
 
 
-def test_six_pairs_are_new_and_self_contained():
-    assert set(PROBES) == {'J01', 'J24', 'J34', 'H07', 'H16', 'H24'}
+def test_eight_pairs_are_new_and_self_contained():
+    assert set(PROBES) == {'J01', 'J24', 'J34', 'J46', 'H07', 'H16', 'H18', 'H24'}
     assert PROBES.keys() <= CASES.keys() and PROBES.keys() <= lessons().keys()
     assert json.loads(json.dumps(PROBES, ensure_ascii=False)) == PROBES
     seen = {case['context'] for group in CASES.values() for case in group.values()}

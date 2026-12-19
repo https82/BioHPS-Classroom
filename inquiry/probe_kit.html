@@ -17,7 +17,7 @@ h1,h2,p,h3{margin:0}h1{font-size:clamp(26px,3.3vw,38px);line-height:1.4;letter-s
 .hero .over{font-size:13px;color:#99e1c7;font-weight:650;letter-spacing:.1em;margin-bottom:6px}
 .hero p{color:#d8eae5;font-size:15px;margin:8px 0 17px;max-width:78%}.hero button{color:#0d4b43;background:#c5f0d9;border:0}
 .hero button:hover{background:white}.figure{position:absolute;right:0;top:0;height:100%;opacity:.91}
-.hero>div{position:relative}.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-bottom:22px}
+.hero>div{position:relative}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:22px}
 .tabs button{line-height:1.5;padding:10px;font-size:15px;text-align:left}.tabs span{display:block;font-size:12px;opacity:.83;font-weight:400;margin-bottom:3px}
 h2{font-size:23px;line-height:1.5}h3{font-size:17px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
 article{padding:22px;background:#fff;border:1px solid #d9e4df;border-radius:16px;display:flex;gap:15px;flex-direction:column;min-width:0}
@@ -58,12 +58,16 @@ article{padding:17px}.brand{font-size:17px}.badge{font-size:12px;padding:4px 8px
 <section id="try" hidden></section>
 <div class="foot">所有题目使用虚构教学材料。两卷难度尚未经过等值验证。配对表现不能直接说明教学或 AI 的效果。</div></main>
 <script>
-const {materials,sample}=__KIT__;
+const {materials,samples,discussion}=__KIT__;
 const $=id=>document.getElementById(id);
 const labels=['证据','推理','结论边界'];
 const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-let code='H24',trial=false,marks={};
+const byCourse={};
+let code='H24',trial=false,marks;
+function trialLabel(){return '试评两份'+materials[code].title+'答卷　→'}
 function choose(){
+ marks=byCourse[code]??(byCourse[code]={});
+ $('switch').textContent=trialLabel();
  $('tabs').innerHTML=Object.entries(materials).map(([k,m])=>'<button data-code="'+k+'" aria-pressed="'+(k===code)+'"><span>'+(k[0]==='J'?'初中':'高中')+'　'+k+'</span>'+m.title+'</button>').join('');
  const item=materials[code];
  $('pair').innerHTML='<div class="row space"><h2>'+item.target+'</h2><button data-save="guide">下载教师核对页 ↓</button></div><div class="pair">'+['A','B'].map(f=>{
@@ -72,16 +76,17 @@ function choose(){
  }).join('')+'</div>';
 }
 function evaluate(){
+ const sample=samples[code];
  const f=['B','A'].find(k=>!marks[k]);
- let html='<div class="row space"><h2>草地调查 · 虚构试评</h2><button id="reset">重新试评</button></div>';
+ let html='<div class="row space"><h2>'+materials[code].title+' · 虚构试评</h2><button id="reset">重新试评</button></div>';
  if(f){
- const c=materials.H24.cases[f];
+ const c=materials[code].cases[f];
  html+='<div class="pair"><article class="side"><small>答卷 '+(f==='B'?1:2)+' / 2　·　'+f+' 卷　·　已隐藏作答顺序</small><p>'+esc(c.context)+'</p><p class="question">'+esc(c.question)+'</p><div class="quote"><b>学生原答</b>'+esc(sample[f])+'</div></article>'+
  '<article><h3>对照原答，逐项作出判断</h3>'+c.checks.map((v,i)=>'<div class="rule"><b>'+labels[i]+'</b><p>'+esc(v)+'</p><div class="row">'+['已达到','待完善'].map((word,j)=>'<label><input type="radio" name="g'+i+'" value="'+j+'">'+word+'</label>').join('')+'</div></div>').join('')+
  '<div class="row space"><span id="error" role="alert" class="error"></span><button class="primary" id="save">'+(f==='B'?'保存判断，评下一份':'保存判断，揭晓顺序')+'　→</button></div></article></div>';
  }else{
  html+='<p>这是同一位虚构学生的两份回答。先答 A 卷，模拟教学结束 25 小时后答 B 卷。以下只呈现你刚才的判断。</p><div class="pair">'+['A','B'].map(k=>
- '<article><h3>'+(k==='A'?'第一次　A 卷':'第二次　B 卷')+'</h3><p class="quote">'+esc(sample[k])+'</p><div class="score">'+labels.map((l,i)=>'<div><span>'+l+'</span><span>'+['已达到','待完善'][marks[k][i]]+'</span></div>').join('')+'</div></article>').join('')+'</div><article><h3>再看一遍原话</h3><p>第一份回答说“一共查了五次”，第二份回答说“只有三块地”。两次解释中，学生分别把什么当作新增的样方？</p><p>继续追问时，可以请学生画出三块地，再标出五条记录各自对应的位置，解释为什么复核会改变计数的可信度，却没有增加实际调查面积。</p></article>';
+ '<article><h3>'+(k==='A'?'第一次　A 卷':'第二次　B 卷')+'</h3><p class="quote">'+esc(sample[k])+'</p><div class="score">'+labels.map((l,i)=>'<div><span>'+l+'</span><span>'+['已达到','待完善'][marks[k][i]]+'</span></div>').join('')+'</div></article>').join('')+'</div><article><h3>再看一遍原话</h3><p>'+esc(discussion[code])+'</p></article>';
  }
  $('try').innerHTML=html+'<p class="soft">本页不联网。试评只在当前页面暂存，刷新即清空。</p>';
 }
@@ -96,10 +101,10 @@ document.addEventListener('click',ev=>{
  }
  if(b.id==='switch'){
    trial=!trial;$('pick').hidden=trial;$('try').hidden=!trial;
-   b.textContent=trial?'‹　回到六课选题':'试评两份草地调查答卷　→';
-   if(trial&&!$('try').innerHTML)evaluate();return;
+   b.textContent=trial?'‹　回到课题目录':trialLabel();
+   if(trial)evaluate();return;
  }
- if(b.id==='reset'){marks={};evaluate();return}
+ if(b.id==='reset'){marks=byCourse[code]={};evaluate();return}
  if(b.id==='save'){
    const choices=labels.map((_,i)=>document.querySelector('input[name=g'+i+']:checked'));
    if(choices.some(x=>!x)){$('error').textContent='请逐项选择。';return}

@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>探知 BioHPS · 草地样方调查</title>
+<style>
+:root{color-scheme:light;--ink:#163e35;--faded:#526a65;--green:#12664c;--line:#d9e4dd;--light:#e8f3ec;--paper:#f5f7f2;--warm:#935023}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font:16px/1.62 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:var(--ink)}
+button,input,textarea{font:inherit;color:inherit}button,a,input{touch-action:manipulation}a{color:var(--green);text-underline-offset:4px}
+button{cursor:pointer;background:#fff;border:1px solid var(--line);font-weight:600;font-size:14px;line-height:1.5;padding:9px 13px;border-radius:9px}
+button:hover:enabled{background:#edf6ed;border-color:#92b9a8}
+:focus-visible{outline:3px solid #f0a646!important;outline-offset:3px;z-index:2}
+button:disabled{cursor:default;opacity:.48}
+.wrap{width:min(1190px,92%);margin:0 auto}
+header{background:#fff;border-bottom:1px solid var(--line)}.top,.brand,.links,.row,.spread,.legend,.lab{display:flex;align-items:center;gap:12px}.spread,.top{justify-content:space-between}
+.brand{gap:9px;font-size:21px;font-weight:750;letter-spacing:-.6px;white-space:nowrap}.brand svg{width:37px}
+.top{min-height:75px}.links{gap:clamp(14px,2.1vw,35px)}.links a{font-size:15px;text-decoration:none;color:#39564c;font-weight:550}.links a:hover{text-decoration:underline}
+.links .online{color:var(--green);border-left:1px solid var(--line);padding-left:22px}
+.intro{padding:29px 0 21px}.lab{gap:10px;color:var(--green);font-weight:650;font-size:14px;letter-spacing:.05em}
+.lab b{font:600 14px/1.4 ui-monospace,monospace;color:white;background:var(--green);padding:3px 8px;border-radius:5px}
+h1{font-size:clamp(26px,3vw,39px);line-height:1.26;letter-spacing:-.04em;margin:10px 0 9px}h2,h3,p{margin:0}h2{font-size:21px;letter-spacing:-.02em}h3{font-size:16px}
+.muted,.intro p,small{color:var(--faded)}small{font-size:14px}
+.layout{display:grid;grid-template-columns:minmax(0,1.27fr) minmax(370px,1fr);gap:22px;align-items:start}
+.panel{min-width:0;background:white;border:1px solid var(--line);border-radius:20px;box-shadow:0 7px 20px #24573705;padding:24px}
+.mapPanel{padding:20px}.mapPanel .spread{padding:0 2px 13px}.legend{gap:15px;font-size:14px;color:var(--faded)}
+.legend i{display:inline-block;margin-right:6px;width:12px;height:12px;border-radius:3px;vertical-align:0}
+.land{background:#98b875}.pick{background:#ffcf59;border:2px solid #264f42}
+.terrain{position:relative;overflow:hidden;background:#95b56b;border-radius:13px;isolation:isolate}
+.texture{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#grid{margin:3.2% 5.8% 0 2.5%;display:grid;grid-template-columns:24px repeat(8,minmax(0,1fr));grid-template-rows:25px repeat(8,minmax(0,1fr));aspect-ratio:1.36/1;border-radius:4px}
+#grid span{display:grid;place-items:center;color:white;text-shadow:0 1px 3px #193424;font:600 14px system-ui}
+#grid button{position:relative;color:white;padding:0;border:1px solid #fff8;border-radius:0;background:#40704818;opacity:1;transition:background .14s;font-size:clamp(15px,1.6vw,21px);font-variant-numeric:tabular-nums}
+#grid button:hover:enabled{background:#e5f9cc66;box-shadow:inset 0 0 0 2px #fff}
+#grid button[aria-pressed=true]{background:#ffda70f5!important;box-shadow:inset 0 0 0 2px #213f2f;color:#193b2d;font-weight:750;border-color:#fff7db}
+#grid .edge{border-top:3px dashed #fffdc6}
+#grid button[disabled]:not([aria-pressed=true]){color:#fafffa;text-shadow:0px 1px 3px #194226}
+.path{color:#5c471f;font-size:14px;font-weight:650;margin-top:3%;padding:1% 0;background:#f3dcafdb;letter-spacing:.14em;text-align:center;border-block:2px solid #85612552}
+.mapnote{font-size:14px;color:var(--faded);padding:13px 2px 0}
+.segments{display:flex;padding:3px;background:#f0f4ef;border-radius:10px;gap:3px}.segments button{flex:1;white-space:nowrap;font-size:15px;padding:6px 14px;border:1px solid transparent;background:transparent;color:#44645b}
+.segments button[aria-pressed=true]{color:var(--green);background:white;border-color:#c8dace;box-shadow:0 1px 3px #14332514}
+.setting{display:flex;margin-top:13px;align-items:center;justify-content:space-between;gap:14px}.setting strong{font-size:15px}.setting .segments{width:69%}
+.hr{margin:19px 0;border:0;border-top:1px solid var(--line)}
+.number{font-size:22px;color:var(--green);font-weight:750;font-variant-numeric:tabular-nums}
+.progress{display:flex;gap:5px;margin:7px 0 10px}.progress i{height:6px;background:#e6eee7;flex:1;border-radius:2px}.progress .on{background:#218061}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1;white-space:nowrap}.actions .clear{flex:none;color:#577169}
+.tip{font-size:14px;line-height:1.6;color:var(--faded);min-height:2em;margin:10px 0 5px}
+fieldset{padding:0;border:0;margin:0;min-width:0}legend{font-weight:650;font-size:16px;padding:0;margin-bottom:10px}input[type=radio]{width:16px;height:16px;margin:0;accent-color:var(--green)}
+.radios{display:flex;gap:9px;flex-wrap:wrap}.radios label{font-size:15px;flex:1;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+button.main{display:block;font-size:16px;background:var(--green);border:0;color:white;padding:13px 20px;width:100%;margin-top:21px;border-radius:10px}button.main:hover:enabled{background:#084936}
+.resultbar{background:#edf6ef;padding:12px 15px 14px;border-radius:11px;display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px}.resultbar b{display:block;font:700 24px/1.35 system-ui;font-variant-numeric:tabular-nums}
+.detail{margin-top:12px;font-size:15px;overflow-wrap:anywhere}
+.forecast{margin-top:15px;color:#754521;background:#fcf5e6;border-left:3px solid #d7a757;padding:11px 14px;font-size:15px}
+.question{margin:10px 0;font-size:15px}
+#review{margin-top:22px}#plot{display:block;width:100%;margin:10px auto 0;max-width:790px}.comparison{display:grid;grid-template-columns:1.18fr 1fr;gap:27px;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:9px 5px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+textarea{display:block;resize:vertical;min-height:91px;border:1px solid #bed1c1;border-radius:9px;padding:10px;width:100%;margin:10px 0}
+.follow{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:24px;padding-top:20px;border-top:1px solid var(--line)}
+.follow p{font-size:15px;color:#425e52;margin-top:6px}
+.more{display:flex;flex-wrap:wrap;gap:17px;margin-top:12px;font-weight:600}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:14px;padding:18px 0 30px;color:var(--faded)}
+[hidden]{display:none!important}button svg{width:1em;vertical-align:-.1em}#message{font-size:14px;color:var(--warm)}
+@media(max-width:930px){.wrap{width:94%}.layout{gap:15px;grid-template-columns:minmax(0,1fr) minmax(345px,.87fr)}.panel{padding:16px}.links{gap:13px}.links a{font-size:14px}.mapPanel .spread{align-items:start}.legend{gap:10px;font-size:13px}.setting .segments button{padding:6px 10px}.comparison{gap:14px}.path{font-size:13px}}
+@media(max-width:780px){.top{display:block;padding:12px 0}.links{margin-top:10px;flex-wrap:wrap;gap:6px 18px}.links .online{padding-left:0;border:0}.wrap{width:min(92%,560px)}.layout,.comparison,.follow{grid-template-columns:minmax(0,1fr)}.intro{padding:20px 0 15px}.intro p{font-size:15px}.mapPanel{padding:12px}.mapnote{padding-top:9px}.legend{gap:10px}.lab{font-size:14px}#grid{aspect-ratio:1.11/1;margin:1% 4% 0 0;grid-template-rows:23px repeat(8,minmax(0,1fr))}.path{padding:4px 0}.radios label{font-size:14px}.spread{flex-wrap:wrap;gap:4px 12px}.actions button{padding:8px}.panel h2{font-size:19px}.hr{margin:14px 0}.setting .segments{width:73%}.follow{gap:12px}.resultbar b{font-size:22px}}
+@media print{header,.actions,button:not(#grid button),.more,footer,.intro p,#message,#chooser{display:none!important}.layout{grid-template-columns:1fr 1fr}#grid{aspect-ratio:1.1/1}body{font-size:14px}.panel{padding:10px;box-shadow:none}.wrap{width:100%}*{print-color-adjust:exact}.comparison{grid-template-columns:1fr 1fr}.follow{break-inside:avoid}textarea{display:none}}
+.intro h1{text-wrap:balance}.compareSizes{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}.compareSizes .segments{min-width:205px}
+.compareSizes small{margin-left:auto}#crosscheck span{display:inline-block;white-space:nowrap;margin-right:12px}
+@media(max-width:780px){.top{position:relative}.links .online{position:absolute;top:19px;right:0;font-size:14px}.links{justify-content:space-between;gap:6px}.intro h1{font-size:clamp(21px,6.3vw,29px)}.compareSizes small{margin-left:0}}
+@media(max-width:500px){.intro h1 span{display:block}}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+ <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="12" fill="#12664c"/><path d="M20 32Q19 11 32 9Q34 22 20 25M19 27Q6 25 8 14Q19 15 19 27" fill="#d3ed9c"/><path d="M19 32Q20 21 28 14M19 29L11 18" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>探知 · BioHPS</div>
+ <nav class="links" aria-label="切换学习工具，各自在新标签页打开">
+  <a href="catalog.html" target="_blank" rel="noopener">实验目录</a><a href="studio.html" target="_blank" rel="noopener">自主研究</a>
+  <a href="practice.html" target="_blank" rel="noopener">巩固练习</a><a href="teacher.html" target="_blank" rel="noopener">教师试评</a>
+  <a href="https://biohps-classroom.streamlit.app/" target="_blank" rel="noopener noreferrer" class="online">在线师生平台</a>
+ </nav>
+</div></header>
+<main class="wrap">
+ <div class="intro">
+  <div class="lab"><b>H24</b> 高中生物　/　样方法调查种群密度</div>
+  <h1>沿路多取样，<span>能代表整片草地吗？</span></h1>
+  <p>先选样方，再揭开每格的车前草株数。换一块草地，看看相同的取样方案会带来怎样的偏差。</p>
+ </div>
+ <div class="layout">
+  <section class="panel mapPanel" aria-labelledby="mapName">
+   <div class="spread"><h2 id="mapName">草地甲</h2><div class="legend"><span><i class="land"></i>未选样方</span><span><i class="pick"></i>已选样方</span></div></div>
+   <div class="terrain">
+    <svg class="texture" viewBox="0 0 660 495" preserveAspectRatio="none" aria-hidden="true">
+     <defs>
+      <linearGradient id="tint" x2=".84" y2="1"><stop stop-color="#416942"/><stop offset=".5" stop-color="#90b966"/><stop offset="1" stop-color="#718f4d"/></linearGradient>
+      <pattern id="grasses" width="71" height="53" patternUnits="userSpaceOnUse"><path d="M9 22l-5-8 5 4 3-12 1 11 7-5-8 11M43 46l-4-7 6 5 6-11-3 13" fill="#314b31" opacity=".4"/><path d="M7 21l3-9 1 9M37 17l-5-5 6 2 3-8-1 11M59 35l-3-11 4 8 5-6-4 10" fill="#effeaa" opacity=".4"/><circle cx="34" cy="33" r="1.7" fill="#e6f388" opacity=".58"/></pattern>
+      <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence baseFrequency=".29" numOctaves="3" seed="39" type="fractalNoise" stitchTiles="stitch"/></filter>
+     </defs>
+     <rect width="660" height="495" fill="url(#tint)"/><path d="M0 0H660V124C440 244 407 85 153 242Q58 282 0 294Z" fill="#336244" opacity=".21"/>
+     <path d="M0 381Q70 323 242 344C379 373 570 184 660 250V495H0Z" fill="#486e42" opacity=".38"/>
+     <rect width="660" height="495" fill="url(#grasses)"/><rect width="660" height="495" filter="url(#grain)" opacity=".28" style="mix-blend-mode:soft-light"/>
+    </svg>
+    <div id="grid" role="group" aria-label="八行八列的模拟样方，G、H 行靠近步道"></div>
+    <div class="path">步 行 道</div>
+   </div>
+   <p class="mapnote" id="mapnote">每格 1 平方米，虚线下方的 G、H 两行是路旁区，占草地面积的四分之一。底图仅作定位。</p>
+  </section>
+  <section class="panel" aria-label="调查操作">
+    <div id="chooser">
+     <div class="spread"><h2>设计取样方案</h2><small>虚拟草地 · 64 平方米</small></div>
+     <div class="setting"><strong>草地</strong><div id="sites" class="segments" role="group" aria-label="草地"></div></div>
+     <div class="setting"><strong>样方数</strong><div id="sizes" class="segments" role="group" aria-label="样方数"></div></div>
+     <hr class="hr">
+     <div class="spread"><h3>点击地图选取样方</h3><div aria-live="polite"><b class="number" id="count">0</b> / <span id="n">8</span> 格</div></div>
+     <div class="progress" id="progress"></div>
+     <div class="actions"><button id="area">全域随机</button><button id="road">沿路随机</button><button class="clear" id="clear">清空</button></div>
+     <p class="tip" id="summary">可手动选点，或选一种随机方案。再次点击同一格可撤销。</p>
+     <hr class="hr">
+     <fieldset><legend>你预计样方均值比全地块均值怎样？</legend><div class="radios" id="predict">
+      <label><input type="radio" name="p" value="偏高">偏高</label><label><input type="radio" name="p" value="偏低">偏低</label>
+      <label><input type="radio" name="p" value="相同">相同</label><label><input type="radio" name="p" value="暂不确定">暂不确定</label>
+     </div></fieldset>
+     <button class="main" id="reveal">查看取样结果</button><p id="message" role="status"></p>
+    </div>
+    <div id="outcome" hidden>
+     <div class="spread"><h2 tabindex="-1" id="resTitle">这次取样的结果</h2><small>单位为株 / 平方米</small></div>
+     <div class="resultbar" id="metrics"></div>
+     <p class="detail" id="calc"></p><p class="forecast" id="feedback"></p>
+     <hr class="hr"><h3>保留选点，换一块草地</h3><p class="question">三块草地的总株数相同，分布不同。沿路取样总会高估吗？</p>
+     <div class="segments" id="switch" role="group" aria-label="保留相同选点对比草地"></div>
+     <p id="crosscheck" class="detail"></p>
+     <button class="main" id="again">重新设计取样</button>
+    </div>
+  </section>
+ </div>
+ <section class="panel" id="review" hidden>
+  <div class="spread"><h2>如果重复抽样 300 轮</h2><small id="repeatNote"></small></div>
+  <div class="compareSizes"><strong>每轮抽几格</strong><div id="compare" class="segments" role="group" aria-label="重复抽样的样方数"></div><small>改变这里的数量只更新下方的模拟，不改变你的选点。</small></div>
+  <div class="comparison"><div><svg id="plot" role="img" aria-label="两种抽样方式的估计误差频数图" viewBox="0 0 520 220"></svg><small>横轴是估计值减真值，单位为株 / 平方米。每组宽 2，最外两组包含更远的值。</small></div>
+   <div><table><thead><tr><th>抽样范围</th><th>平均误差</th><th>平均绝对误差</th></tr></thead><tbody id="stats"></tbody></table>
+   <p id="explain" class="detail"></p><p class="detail muted">正负误差可以抵消。要知道通常偏离多少，请比较绝对误差的平均值。这里重复的是两种随机方案，手选方案只代表本次。</p></div>
+  </div>
+  <div class="follow">
+   <div><label for="note"><strong>你的结论</strong></label><p>用两组数据说明你会改变取样位置、样方数，还是两者都改。什么情况会让你修正判断？</p>
+    <textarea id="note" maxlength="700" placeholder="仅在本页保留，请勿填写真实姓名"></textarea>
+    <div class="actions"><button id="download">下载调查记录</button><button id="print">打印研究页</button></div><div id="printNote"></div>
+   </div>
+   <div><h3>继续追问</h3><p>走到草地内部和增加样方数，哪一种更能改变估计？在自主研究中控制另一个因素，再比较两次。</p>
+    <div class="more"><a href="studio.html#H24" target="_blank" rel="noopener">进入 H24 自主研究</a></div>
+    <p>自主研究使用另一组虚构读数。请比较方法，分别解释两组材料。</p></div>
+  </div>
+ </section>
+</main>
+<footer class="wrap"><span>虚构教学数据 · 作答保留在当前页面，刷新前请下载记录。</span><span>110 个目录任务　/　18 课自主研究　/　8 课教师试评</span></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const {maps,sizes,samples}=__FIELD_DATA__;
+const files=__ATTACHMENTS__;
+const labels=Object.keys(maps), rows='ABCDEFGH', nameOf=i=>rows[i>>3]+(1+i%8);
+for(const link of document.links){
+ const [file,hash]=link.getAttribute('href').split('#');
+ if(Object.hasOwn(files,file)){
+  const bytes=Uint8Array.from(atob(files[file]),ch=>ch.charCodeAt(0));
+  link.href=URL.createObjectURL(new Blob([bytes],{type:'text/html;charset=utf-8'}))+(hash?'#'+hash:'');
+ }
+}
+let site='甲',n=8,repeatN=8,selected=[],revealed=false,method='手动选点',trial=-1,origin='',pred='',snapshot='',stored=false;
+const sum=arr=>arr.reduce((a,b)=>a+b,0),fmt=v=>v.toFixed(2),sign=v=>(v>0?'+':'')+fmt(v);
+function group(id,opts,act){
+ for(const v of opts){const el=document.createElement('button'); el.textContent=v;el.onclick=()=>act(v);$(id).append(el)}
+}
+function press(id,value){for(const el of $(id).children)el.setAttribute('aria-pressed',el.textContent===String(value))}
+function changeSite(v){if(v!==site){site=v;resetPrediction();paint()}}
+function changeSize(v){if(v===n)return;n=v;selected=selected.slice(0,n);if(selected.length<n)method='手动选点';resetPrediction();paint()}
+group('sites',labels,changeSite);group('sizes',sizes,changeSize);
+group('switch',labels,v=>{if(site!==v){site=v;paint();report()}});
+group('compare',sizes,v=>{repeatN=v;report()});
+for(let i=-1;i<8;i++){
+ const label=document.createElement('span');label.textContent=i<0?'':i+1;$('grid').append(label);
+}
+const grid=[];
+for(let i=0;i<64;i++){
+ if(i%8===0){const a=document.createElement('span');a.textContent=rows[i>>3];$('grid').append(a)}
+ const b=document.createElement('button');if(i>=48&&i<56)b.className='edge';
+ b.onclick=()=>{
+  if(revealed)return;
+  if(selected.includes(i))selected=selected.filter(j=>j!==i);
+  else if(selected.length<n)selected.push(i);
+  else{$('message').textContent='已选满。再点一次已选格即可更换。';return}
+  method='手动选点';resetPrediction();paint();
+ };
+ $('grid').append(b);grid.push(b);
+}
+function resetPrediction(){
+ $('message').textContent='';
+ document.querySelectorAll('input[name=p]').forEach(x=>x.checked=false);
+}
+function paint(){
+ $('mapName').textContent='草地'+site;
+ press('sites',site);press('sizes',n);press('switch',site);
+ grid.forEach((el,i)=>{
+  let active=selected.includes(i),value=maps[site][i];
+  el.disabled=revealed;el.setAttribute('aria-pressed',active);
+  el.setAttribute('aria-label',nameOf(i)+(i>=48?' 路旁':' 内部')+(revealed?' '+value+' 株':''));
+  el.title=el.getAttribute('aria-label');
+  el.textContent=revealed?value:(active?'✓':'');
+  el.style.backgroundColor=revealed?'rgba(13,64,32,'+(.32+value/27)+')':'';
+ });
+ $('n').textContent=n;$('count').textContent=selected.length;
+ $('progress').innerHTML=Array.from({length:n},(_,i)=>'<i class="'+(i<selected.length?'on':'')+'"></i>').join('');
+ $('clear').disabled=!selected.length;
+ const roadCount=selected.filter(i=>i>=48).length;
+ $('summary').textContent=selected.length?(method+(method==='手动选点'?'':' · 第 '+(trial+1)+' 轮')+'　路旁 '+roadCount+' 格，内部 '+(selected.length-roadCount)+' 格。'):'可手动选点，或选一种随机方案。再次点击同一格可撤销。';
+ $('chooser').hidden=revealed;$('outcome').hidden=$('review').hidden=!revealed;
+}
+function pick(k){
+ const next=k===1?'沿路随机':'全域随机';
+ if(trial<0||method===next||method==='手动选点')trial=(trial+1)%samples[k].length;
+ method=next;selected=samples[k][trial].slice(0,n); resetPrediction();paint()
+}
+$('area').onclick=()=>pick(0);$('road').onclick=()=>pick(1);
+$('clear').onclick=()=>{method='手动选点';selected=[];resetPrediction();paint()};
+$('predict').onchange=()=>{$('message').textContent=''};
+$('reveal').onclick=()=>{
+ const guess=document.querySelector('input[name=p]:checked');
+ if(selected.length!==n){$('message').textContent='还需选择 '+(n-selected.length)+' 格，可以点图或使用随机方案。';return}
+ if(!guess){$('message').textContent='请先选一个预测，暂不确定也可以。';return}
+ pred=guess.value;origin=site;revealed=true;repeatN=n;paint();report();$('resTitle').focus({preventScroll:true});
+ if(innerWidth<=780)$('mapName').scrollIntoView({block:'start'});
+};
+function report(){
+ const field=maps[site],truth=sum(field)/64,count=sum(selected.map(i=>field[i])),mean=count/n,err=mean-truth;
+ const relation=err===0?'相同':err>0?'偏高':'偏低';
+ const msg='你对草地'+origin+'的预测为「'+pred+'」。'+(origin===site?'本轮'+relation+'。':'当前查看的是草地'+site+'，相同选点下'+relation+'。')+'单轮结果无法判定某种方法是否始终占优。';
+ $('metrics').innerHTML=['本次估计','全地块真值','本次误差'].map((k,i)=>'<div><small>'+k+'</small><b>'+[fmt(mean),fmt(truth),sign(err)][i]+'</b></div>').join('');
+ $('calc').textContent=method+(method==='手动选点'?'':'第 '+(trial+1)+' 轮')+'。所选 '+n+' 格共 '+count+' 株，估计为 '+count+' ÷ '+n+' = '+fmt(mean)+'。全图 '+sum(field)+' 株。';
+ $('feedback').textContent=msg;
+ $('crosscheck').innerHTML='相同选点的误差　'+labels.map(k=>'<span>'+k+' '+sign(sum(selected.map(i=>maps[k][i]))/n-sum(maps[k])/64)+'</span>').join(' ');
+ press('compare',repeatN);
+ const stat=samples.map(rounds=>{
+  const errors=rounds.map(ids=>sum(ids.slice(0,repeatN).map(i=>field[i]))/repeatN-truth);
+  const hist=Array(9).fill(0);for(const e of errors)hist[Math.max(0,Math.min(8,4+Math.floor((e+1)/2)))]++;
+  return {bias:sum(errors)/errors.length,mae:sum(errors.map(Math.abs))/errors.length,hist}
+ });
+ const names=['全域随机','沿路随机'],colors=['#10745b','#bd672f'];
+ $('repeatNote').textContent='草地'+site+' · 每轮 '+repeatN+' 格 · 同轮不重复';
+ $('stats').innerHTML=stat.map((s,i)=>'<tr><td style="color:'+colors[i]+'">'+names[i]+'</td><td>'+sign(s.bias)+'</td><td>'+fmt(s.mae)+'</td></tr>').join('');
+ const near=sum(field.slice(48))/16-truth;
+ $('explain').textContent='路旁 16 格的真实均值为 '+fmt(truth+near)+'，'+(near===0?'恰与全图相等。':'比全图'+(near>0?'高 ':'低 ')+fmt(Math.abs(near))+'。')+'只从路旁随机取样，内部 48 格没有被抽到的机会。';
+ const max=Math.max(...stat.flatMap(s=>s.hist)),top=Math.ceil(max/40)*40;
+ let svg='<g font-size="15" fill="#395a50">';
+ for(let i=0;i<3;i++){
+  const y=181-70*i;svg+='<path d="M42 '+y+'h468" stroke="#d8e4da"/><text x="35" y="'+(y+5)+'" text-anchor="end">'+top*i/2+'</text>'
+ }
+ svg+='<text x="8" y="21">轮数</text>';
+ for(let i=0;i<9;i++){
+  const center=68+i*52,label=i===0?'＜−7':i===8?'≥7':String(2*i-8);
+  svg+='<text x="'+center+'" y="204" text-anchor="middle">'+label+'</text>';
+  stat.forEach((s,j)=>{const h=140*s.hist[i]/top;
+   svg+='<rect x="'+(center-17+18*j)+'" y="'+(181-h)+'" width="16" height="'+h+'" rx="2" fill="'+colors[j]+'"><title>'+names[j]+' · '+s.hist[i]+' 轮</title></rect>';
+  });
+ }
+ names.forEach((v,i)=>{svg+='<rect rx="2" x="'+(292+111*i)+'" y="9" width="14" height="14" fill="'+colors[i]+'"/><text x="'+(312+111*i)+'" y="22">'+v+'</text>'});
+ $('plot').innerHTML=svg+'</g>';
+ snapshot=['探知 BioHPS｜H24 草地调查｜虚构模型，非实测','当前草地'+site+'　每格 1 平方米',msg,$('calc').textContent,
+  selected.map(i=>nameOf(i)+' = '+field[i]+' 株').join('，'),'估计误差 '+sign(err)+' 株/平方米',$('crosscheck').textContent,
+  $('repeatNote').textContent,...stat.map((s,i)=>names[i]+' 300 轮，平均误差 '+sign(s.bias)+'，平均绝对误差 '+fmt(s.mae)),$('explain').textContent].join('\n');
+ stored=false;
+}
+$('note').oninput=()=>{stored=false};
+$('download').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([snapshot+'\n我的结论\n'+$('note').value],{type:'text/plain;charset=utf-8'}));
+ a.download='BioHPS-H24-草地'+site+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);stored=true
+};
+window.addEventListener('beforeprint',()=>{$('printNote').textContent=$('note').value});
+window.addEventListener('afterprint',()=>{$('printNote').textContent=''});
+$('print').onclick=()=>window.print();
+$('again').onclick=()=>{
+ if($('note').value.trim()&&!stored&&!confirm('尚未下载文字结论。继续将清空本轮记录，确定重做吗？'))return;
+ $('note').value='';revealed=false;selected=[];method='手动选点';resetPrediction();paint();$('mapName').scrollIntoView({block:'start'})
+};
+paint();
+</script>
+</body></html>

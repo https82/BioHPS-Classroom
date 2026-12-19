@@ -245,7 +245,7 @@ def teacher_copy(rows,roster):
         if 'submitted' not in data:
             data={k:data[k] for k in ('title','instruction','created','question') if k in data}
         else:
-            data={k:v for k,v in data.items() if k!='draft'}
+            data={k:v for k,v in data.items() if k not in ('draft','studio_draft')}
             if 'practice' in data and not data['practice'].get('finished'):
                 data.pop('practice')
         visible.append(dict(row,data=data))
@@ -265,7 +265,7 @@ def conclude(student,ref,selected,choice,explanation,boundary):
         _save(con,row,2,final=lab.options[_option(choice)],post=choice,explanation=_text(explanation),
               boundary=_text(boundary,360),evidence=evidence,evidence_numbers=[i+1 for i in indices],submitted=_now())
 
-def publish(ref,prompt,decision,diagnostic=None,origin='教师自拟',ballot=None):
+def publish(ref,prompt,decision,diagnostic=None,origin='教师自拟',ballot=None,study_pick=None):
     with database() as con:
         con.execute('BEGIN IMMEDIATE')
         row=_select(con,ref)
@@ -279,6 +279,10 @@ def publish(ref,prompt,decision,diagnostic=None,origin='教师自拟',ballot=Non
             validate(row,diagnostic)
         prompt=_text(prompt,400)
         trace=check_origin(row,prompt,origin,diagnostic)
+        if study_pick:
+            from .studio_review import check
+            sentence,item=check(row,study_pick)
+            trace['research_choice']=dict(sentence=sentence,title=item['title'],matched=origin==item['title'])
         from .question_pair import result
         comparison=result(row,diagnostic,ballot) if ballot is not None else {}
         _save(con,row,3,prompt=prompt,decision=decision,suggestion=diagnostic or {},prompt_trace=trace,
@@ -319,7 +323,9 @@ def csv_bytes(rows):
     buf=StringIO(newline='')
     w=csv.writer(buf)
     keys=['title','instruction','prediction','reason','evidence','final','explanation','boundary','decision','prompt','reply','rubric','feedback']
-    w.writerow('报告编号,学生代号,实验编号,版本,进度,UTC更新时间,实验,任务说明,初判,初判理由,证据,修订结论,解释,局限,教师复核,教师追问,迁移回答,量规三个维度,教师反馈,资料质疑,观察簿,引用源编号,史料出处,史料问题,史料判断,追问来源,教师改写,虚构试讲,试评甲来源,试评乙来源,教师偏好,试评依据,巩固练习重点,推荐依据,练习类型,首次练习选择,首次练习解释,新问题,学生新解释,点评判断,练习点评'.split(','))
+    fields='报告编号,学生代号,实验编号,版本,进度,UTC更新时间,实验,任务说明,初判,初判理由,证据,修订结论,解释,局限,教师复核,教师追问,迁移回答,量规三个维度,教师反馈,资料质疑,观察簿,引用源编号,史料出处,史料问题,史料判断,追问来源,教师改写,虚构试讲,试评甲来源,试评乙来源,教师偏好,试评依据,巩固练习重点,推荐依据,练习类型,首次练习选择,首次练习解释,新问题,学生新解释,点评判断,练习点评'.split(',')
+    study_fields='自主研究题目,研究设计对数,首对改变因素数,单独改变争议因素对数,选用设计序号,反例判断,判断与所选记录一致,研究解释,研究局限,研究迁移题,研究迁移回答'.split(',')
+    w.writerow(fields+study_fields)
     for r in rows:
         line=[r['id'],r['student'],r['lesson'],r['version'],STATUS[r['step']],r['updated']]
         line.extend(r['data'].get(k,'') for k in keys)
@@ -340,5 +346,15 @@ def csv_bytes(rows):
                          review.get('decision',''),review.get('comment','')])
         else:
             line.extend(['']*9)
+        study=r['data'].get('studio',{})
+        if study.get('stage')=='finished':
+            from .studio import VERDICTS
+            tests=study['tests']
+            line.extend([study['case']['title'],len(tests),len(tests[0]['changed']),
+                         sum(t['axis'] in (0,1) for t in tests),[i+1 for i in study['chosen']],
+                         VERDICTS[study['verdict']],'是' if study['verdict']==study['expected'] else '否',
+                         study['explanation'],study['boundary'],study['case']['transfer'],study['reply']])
+        else:
+            line.extend(['']*len(study_fields))
         w.writerow([_safe_cell(' / '.join(map(str,x)) if isinstance(x,list) else x) for x in line])
     return buf.getvalue().encode('utf-8-sig')

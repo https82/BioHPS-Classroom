@@ -25,6 +25,19 @@ def observations(row):
     numbers = set(d.get('evidence_numbers', ()))
     cited = [s for s in d.get('snapshots', ()) if s['number'] in numbers]
     hints = []
+    if d.get('moth'):
+        pair=set(d['moth']['numbers'])
+        if len(numbers & pair)==1:
+            hints.append('只引用了一种底色的寻蛾记录。若要说明底色的影响，还需对照另一种底色。')
+        if row['lesson']=='H18' and numbers & pair:
+            hints.append('纸蛾的颜色记录不含基因型和跨代繁殖信息。核对学生是否另外引用了跨代证据。')
+    if d.get('studio'):
+        from .studio import challenge
+        work=d['studio']
+        if work['expected']!=work['verdict']:
+            hints.append('请复核学生的反例判断。'+challenge(work))
+        if work['numbers'] and not numbers.intersection(work['numbers']):
+            hints.append('研究对照没有被引用到主报告。可先确认两个问题之间的联系，勿直接代入。')
     for a,b in combinations(cited, 2):
         x,y = a['controls'], b['controls']
         if x.keys() != y.keys():
@@ -46,6 +59,14 @@ def prompts(row):
     lab = lessons()[row['lesson']]
     result = {'课内迁移题':lab.transfer}
     result.update(SCAFFOLDS.get(lab.id,()))
+    if row['data'].get('moth'):
+        from .moth import teacher_prompts
+        result.update(teacher_prompts(row['data']['moth'],lab.id))
+    if row['data'].get('studio'):
+        from .studio import followup
+        from .studio_review import choices
+        result['根据研究设计追问']=followup(row['data']['studio'])
+        result.update({p['title']:p['prompt'] for p in choices(row['data']['studio'])})
     if not lab.archive:
         numbers = row['data'].get('evidence_numbers',())
         if len(numbers) >= 2:
@@ -97,7 +118,7 @@ def evidence_body(lab,number,record):
         return ''
     if record.startswith('模拟 · '):
         return record.partition(' → ')[2]
-    if record.startswith('史料转述 · '):
+    if record.startswith(('史料转述 · ','模型对照 · ')):
         return record.partition(' ｜ ')[2]
     for prefix in ('模拟汇总 · ','自填观察（未经核实） · '):
         if record.startswith(prefix):

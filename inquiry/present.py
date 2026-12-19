@@ -82,6 +82,12 @@ def transcript(r,teacher=False):
     yield '任务说明',d.get('instruction')
     yield '初始判断',d.get('prediction')
     yield '初始理由',d.get('reason')
+    if d.get('moth'):
+        from .moth import lines as moth_lines
+        yield from moth_lines(d['moth'])
+    if d.get('studio'):
+        from .studio import lines
+        yield from lines(d['studio'],teacher)
     if 'source_check' in d:
         src=d['source_check']
         yield '史料核对 · 记录 '+str(src['number']),src['cite']+'\n'+src['url']
@@ -117,6 +123,9 @@ def transcript(r,teacher=False):
         yield '教师试评 · 仅表示对两题的偏好',f'甲 · {info["甲"]["source"]}　乙 · {info["乙"]["source"]}\n{info["vote"]} · {info["reason"]}'
     if d.get('prompt_trace'):
         trace=d['prompt_trace']
+        if teacher and trace.get('research_choice'):
+            choice=trace['research_choice']
+            yield 'DeepSeek 选题记录',choice['sentence']+'\n建议 '+choice['title']+('，教师选用了此题。' if choice['matched'] else '，教师另选了角度。')
         yield '问题来源',trace['origin']+(' · 教师已改写' if trace['changed'] else '')+(' · 分组追问' if trace.get('group') else '')+' · 教师确认发布'
     yield '教师复核',d.get('decision')
     yield '教师追问',d.get('prompt')
@@ -131,6 +140,9 @@ def transcript(r,teacher=False):
 def report_html(r):
     title=r['lesson']+' · '+r['data']['title']
     blocks=''.join('<h3>'+e(label)+'</h3><div class="ix-record">'+e(text)+'</div>' for label,text in transcript(r) if text)
+    if r['data'].get('moth'):
+        from .moth_ui import gallery
+        blocks+='<h3>林间寻蛾 · 逐图回放</h3>'+gallery(r['data']['moth'])
     header=banner('BIOHPS　/　'+('虚构试讲 · ' if r['data'].get('rehearsal') else '')+'探究档案　'+r['student']+'　#'+str(r['id']),title,
                   STATUS[r['step']]+'　·　教材任务版本 '+r['version']+'　·　更新时间 '+r['updated'])
     markup='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+'</title><style>'+CSS+"""

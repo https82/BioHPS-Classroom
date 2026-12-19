@@ -56,16 +56,28 @@ def rate(a, labels):
 
 
 def demo():
+    from inquiry.probe_kit import EXAMPLES, DISCUSSION, TARGETS
     a = refresh(AppTest.from_string("from inquiry.probe_ui import teacher_panel\nteacher_panel({}, [], demo=True)"))
     yes, no = '已达到', '待完善'
-    for labels in [(yes,yes,no),(no,no,yes)]:
-        rate(a, labels)
-        click(a,'保留本份判断')
-    assert '配对' in messages(a)
-    assert any('结论边界' in b.label for b in a.get('download_button'))
-    click(a,'重做虚构练习')
-    assert '保留本份判断' in [b.label for b in a.button]
-    print('PASS virtual-only grading and workbook',flush=True)
+    for code in TARGETS:
+        a.selectbox(key='pb_demo_course').select(code)
+        refresh(a)
+        assert TARGETS[code] in messages(a)
+        for form, labels in [('B',(yes,yes,no)),('A',(no,no,yes))]:
+            assert EXAMPLES[code][form] in messages(a)
+            assert probe.PROBES[code][form]['context'] in messages(a)
+            assert DISCUSSION[code] not in messages(a)
+            rate(a, labels)
+            click(a,'保留本份判断')
+        assert DISCUSSION[code] in messages(a) and '配对' in messages(a)
+        assert any('结论边界' in b.label for b in a.get('download_button'))
+    for code in TARGETS:
+        a.selectbox(key='pb_demo_course').select(code)
+        refresh(a)
+        assert DISCUSSION[code] in messages(a)
+        click(a,'重做虚构练习')
+        assert '保留本份判断' in [b.label for b in a.button]
+    print('PASS six separate virtual grading flows, course-specific prompts, resume and reset',flush=True)
 
 
 def run(clock):

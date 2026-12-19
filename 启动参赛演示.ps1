@@ -2,6 +2,11 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = $PSScriptRoot
 Set-Location -LiteralPath $projectRoot
+if (-not $Sample) {
+    & (Join-Path $projectRoot 'Start_BioHPS.cmd')
+    if ($LASTEXITCODE -ne 0) { throw 'BioHPS 启动未完成，请查看上方提示。' }
+    return
+}
 $tempRoot = Join-Path $projectRoot '.cache\temp'
 $pipRoot = Join-Path $projectRoot '.cache\pip'
 New-Item -ItemType Directory -Path $tempRoot,$pipRoot -Force | Out-Null
@@ -26,14 +31,16 @@ if ($requiredHash -ne $installedHash) {
     if ($LASTEXITCODE -ne 0) { throw '依赖安装未完成，请检查网络后重试' }
     Set-Content -LiteralPath $stamp -Value $requiredHash -Encoding ASCII
 }
-if ($Sample) {
-    $sampleDb = Join-Path $projectRoot 'demo_data\contest_sample.sqlite'
-    if (-not (Test-Path -LiteralPath $sampleDb)) {
-        & $pythonExe (Join-Path $projectRoot '生成演示记录.py')
-        if ($LASTEXITCODE -ne 0) { throw '演示样例创建失败' }
-    }
-    $env:BIOHPS_DEMO_DB = $sampleDb
-} else {
-    $env:BIOHPS_DEMO_DB = Join-Path $projectRoot 'demo_data\class_demo.sqlite'
+$sampleDb = Join-Path $projectRoot 'demo_data\contest_sample.sqlite'
+if (-not (Test-Path -LiteralPath $sampleDb)) {
+    & $pythonExe (Join-Path $projectRoot '生成演示记录.py')
+    if ($LASTEXITCODE -ne 0) { throw '演示样例创建失败' }
 }
-& $pythonExe -m streamlit run (Join-Path $projectRoot 'app.py') --server.address 127.0.0.1 --browser.gatherUsageStats false
+$previousDb = $env:BIOHPS_DEMO_DB
+try {
+    $env:BIOHPS_DEMO_DB = $sampleDb
+    & $pythonExe (Join-Path $projectRoot 'tools\start_demo.py')
+    if ($LASTEXITCODE -ne 0) { throw '演示启动未完成，请查看上方提示。' }
+} finally {
+    $env:BIOHPS_DEMO_DB = $previousDb
+}

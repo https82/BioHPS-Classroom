@@ -38,13 +38,17 @@ def target(sid,code,ref=None,local=False):
 
 def close_task(route):
     import streamlit as st
+    source=st.session_state.pop(route+'_from_studio',None)
+    if source and source==st.session_state.get(route):
+        st.session_state[route+'view']='自主研究'
     st.session_state[route]=''
     st.session_state.pop(route+'_focus',None)
+    st.session_state.pop(route+'_research',None)
 
 
 def next_lesson(stage,rows):
     seen={r['lesson'] for r in rows if r['step']!=6}
-    featured=['J01','J24','J34'] if stage=='初中' else ['H24','H16','H07']
+    featured=['J01','J24','J34','J46'] if stage=='初中' else ['H24','H16','H07','H18']
     return next((code for code in featured+[lab.id for lab in search(stage)] if code not in seen),featured[0])
 
 
