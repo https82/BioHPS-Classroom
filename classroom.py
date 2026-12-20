@@ -183,6 +183,10 @@ def main():
             teacher(roster)
     else:
         stage = st.sidebar.radio("学段", ("初中", "高中"),key='class_stage')
+        if st.session_state.get("bio_bench"):
+            from inquiry.bench_demo import run as run_bench
+            run_bench(local_sid=sid)
+            return
         with st.container(key="interior_lab"):
             student(sid, stage)
 

@@ -1,5 +1,6 @@
 """Single-class integration exercise using real Streamlit AppTest and isolated SQLite."""
 from pathlib import Path
+from html.parser import HTMLParser
 from tempfile import TemporaryDirectory
 import sys, os
 import sqlite3
@@ -12,8 +13,34 @@ os.chdir(project)
 from streamlit.testing.v1 import AppTest
 import classroom
 
+class VisibleText(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.parts=[]
+        self.skip=False
+
+    def handle_starttag(self,tag,attrs):
+        if tag in ('style','script'):
+            self.skip=True
+
+    def handle_endtag(self,tag):
+        if tag in ('style','script'):
+            self.skip=False
+
+    def handle_data(self,data):
+        if not self.skip:
+            self.parts.append(data)
+
+
 def view(a):
-    return ' '.join(x.value for kind in ('markdown','caption','info','warning','success') for x in getattr(a,kind) if isinstance(x.value,str))
+    # The paired report is rendered as HTML. Inspect its words as well as native fields.
+    reader=VisibleText()
+    for el in a.get("html"):
+        reader.feed(el.value)
+    native=[x.value for kind in ('markdown','caption','info','warning','success')
+            for x in getattr(a,kind) if isinstance(x.value,str)]
+    return ' '.join(native+reader.parts)
+
 
 def pick(a,kind,label):
     matches=[v for v in getattr(a,kind) if v.label==label]
@@ -73,6 +100,19 @@ def simulate():
         assert '新增 0 份' in view(teacher)
         print("02 teacher assignment, duplicate ignored",flush=True)
         s2=newphone(codes['s2'])
+        check(s2.button(key='ob_open').click().run())
+        check(s2.radio(key='ob_demo_choice').set_value('H16').run())
+        check(s2.button(key='ob_demo_H16_next').click().run())
+        check(s2.button(key='ob_demo_H16_lesson').click().run())
+        assert s2.session_state['class_stage']=='高中'
+        assert s2.session_state['ix_active_s2_高中']=='H16'
+        assert 'demo_actor' not in s2.session_state and topic not in view(s2)
+        check(s2.button(key='ix_active_s2_高中_back').click().run())
+        radio(s2,'学段','初中')
+        check(s2.button(key='ob_open').click().run())
+        check(s2.button(key='ob_exit').click().run())
+        assert s2.button(key='ob_open')
+        print("02b private observation bench, class identity and subject preserved",flush=True)
         radio(s2,'查看内容','我的任务与反馈')
         assert topic not in view(s2) and '暂时没有报告' in view(s2)
         student=newphone(codes['s1'])
@@ -105,6 +145,8 @@ def simulate():
         print('06 student submitted',flush=True)
         radio(teacher,'工作区','报告复核')
         assert explanation in view(teacher) and reason in view(teacher)
+        assert '观察 #4' in view(teacher) and '观察 #5' in view(teacher)
+        assert '只改了 1 项' in view(teacher)
         assert not any('DeepSeek' in x.label for x in teacher.button)
         pick(teacher,'radio','你的判断').set_value('理由可支持')
         followup='两张截图一样大，比例尺代表的长度相差一倍，细胞实际大小也相同吗？'

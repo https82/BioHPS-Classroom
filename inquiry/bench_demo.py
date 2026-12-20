@@ -38,7 +38,7 @@ def invite(stage):
                   args=({'bio_bench':True,'ob_demo_choice':code},))
 
 
-def leave(code=None):
+def leave(code=None,local_sid=None):
     s=st.session_state
     for key in list(s):
         if key.startswith('ob_demo_'):
@@ -49,15 +49,19 @@ def leave(code=None):
         st.query_params.pop('lesson',None)
     if code:
         stage=lessons()[code].stage
-        label=s.get('demo_actor','学生A')
-        if label not in ('学生A','学生B','学生C','学生D'):
-            label='学生A'
-        sid='s'+str('ABCD'.index(label[-1])+1)
+        if local_sid is not None:
+            sid=local_sid
+            s['class_stage']=stage
+        else:
+            label=s.get('demo_actor','学生A')
+            if label not in ('学生A','学生B','学生C','学生D'):
+                label='学生A'
+            sid='s'+str('ABCD'.index(label[-1])+1)
+            s.update(student_page='实验中心',student_grade=stage,db_toolbar_grade=stage,
+                     demo_actor=label,db_toolbar_actor=label)
         route='ix_active_'+sid+'_'+stage
         from .tasks import close_task
         close_task(route)
-        s.update(student_page='实验中心',student_grade=stage,db_toolbar_grade=stage,
-                 demo_actor=label,db_toolbar_actor=label)
         s[route]=code
         s[route+'view']='实验目录'
 
@@ -145,7 +149,7 @@ def reflect(k,code,base,current):
                 st.info('再看一次。'+reason)
 
 
-def run():
+def run(local_sid=None):
     from .interior import styles
     install()
     st.html('<style>'+styles()+'</style>')
@@ -181,5 +185,5 @@ def run():
         with st.expander('查看模型假设与局限'):
             st.write(frame.principle)
         with st.container(horizontal=True,vertical_alignment='center',key='ob_demo_footer'):
-            st.button('进入本课探究　→',type='primary',key=k+'lesson',on_click=leave,args=(code,))
+            st.button('进入本课探究　→',type='primary',key=k+'lesson',on_click=leave,args=(code,local_sid))
             st.caption('这里的尝试不会写入班级。进入课程后从已有进度继续。')
