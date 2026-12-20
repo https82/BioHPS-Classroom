@@ -8,14 +8,15 @@ import streamlit as st
 
 from . import records as db
 from .catalog import lessons, search, option_order, CRITIQUES
-from .present import CSS, banner, strip, bars, report_html, transcript, e, specimen, illustration
+from .present import CSS, banner, strip, bars, report_html, e, specimen, reasoning, remaining
 from .interior import cover, section as chapter
-from .models import SPECS, compute, sample_check
+from .models import SPECS, sample_check
 from . import senior_models, junior_models   # register all authored instruments
 from . import nature_models, body_models, ecology_models
 from .mentor import suggest
 from . import sources, review, tasks
-from . import practice_ui, practice
+from . import practice_ui, practice, bench
+from .observation import cited_picture
 
 S=st.session_state
 def html(s):
@@ -23,6 +24,7 @@ def html(s):
 
 def prepare():
     db.initialize()
+    bench.install()
     html('<style>'+CSS+'</style>')
     if 'ix_nonce' not in S: S.ix_nonce=secrets.token_hex(6)
 
@@ -123,6 +125,8 @@ def student(sid,stage):
             st.button('证据研读　·　'+STATE[r['phase']]+'　'+r['data']['case']['title'],key=route+'arc_todo'+str(r['id']),
                       on_click=S.update,args=({route+'view':pages[3],route+'_arc':r['code']},))
         tasks.lesson_queue(sid,rows,os.environ.get('BIOHPS_LOCAL_CLASS')=='1')
+        from .bench_demo import invite
+        invite(stage)
         with st.expander('带回家练习　·　8 课 32 道离线巩固题'):
             from .workbook import workbook
             st.caption('下载后用浏览器打开，可独立练习并打印单题。文件不含班级数据，不会自动提交给老师。')
@@ -178,16 +182,17 @@ def _answer(lab,text,key,saved=None):
 
 def section(sid,lab,rows,route):
     k=route+'_'+lab.id
-    st.html('<div class="ix-front ix-'+e(lab.kind)+'"><div><div class="ix-stamp">'+
-            e(f'{lab.id}　/　{lab.kind} · {genre(lab)}')+'</div><div role="heading" aria-level="1" class="ix-head">'+
-            e(lab.title)+'</div><div class="ix-question">'+e(lab.question)+'</div></div>'+illustration(lab)+'</div>')
+    from .lesson_cover import cover as lesson_cover
+    latest=rows[0] if rows else None
+    submitted_before=bool(latest and latest['step']>=2 and S.get(k+'again')!=latest['id'])
+    phase=3 if submitted_before else 2 if latest and latest['step']==1 else 1
+    st.html(lesson_cover(lab,genre(lab),phase))
     show_origin(lab)
     from .archive import cases as readings
     if lab.id in readings():
         st.button('关联研读　·　'+readings()[lab.id]['title'],key=k+'_reading',on_click=S.update,
                   args=({route:'',route+'view':'证据研读',route+'_arc':lab.id},))
-    latest=rows[0] if rows else None
-    if latest and latest['step']>=2 and S.get(k+'again')!=latest['id']:
+    if submitted_before:
         submitted(latest,sid,k)
         st.button('再做一轮，保留原记录',on_click=jump,args=(k+'again',latest['id']),key=k+'next')
         if len(rows)>1:st.caption('历次回答与待复测问题保存在“我的任务与反馈”。')
@@ -198,16 +203,19 @@ def section(sid,lab,rows,route):
         chapter('01','先独立判断','下一步 · 打开证据')
         tag=k+'new'+str(latest['id'] if latest else 'first')
         with st.form(tag):
-            guess=_answer(lab,'哪一种说法更有根据？',tag+'pre')
-            reason=st.text_area('你为什么这样想？',placeholder='暂时说不清也可以留空。不要填写姓名和联系方式。',max_chars=400,key=tag+'reason')
+            left,right=st.columns([1.1,1])
+            with left:
+                guess=_answer(lab,'哪一种说法更有根据？',tag+'pre')
+            with right:
+                reason=st.text_area('你为什么这样想？',placeholder='暂时说不清也可以留空。不要填写姓名和联系方式。',max_chars=400,height=140,key=tag+'reason')
             start=st.form_submit_button('保留初判，打开证据',type='primary')
         if start:_run(db.predict,sid,lab.id,guess,reason)
         return
     r=latest
     k+='_'+str(r['id'])
     d=r['data']
-    st.caption('已保存初判，刷新后可继续。')
-    note(d['prediction']+'　｜　'+(d['reason'] or '尚未说明理由'))
+    with st.expander('回看已保存的初判'):
+        note(d['prediction']+'　｜　'+(d['reason'] or '尚未说明理由'))
     if lab.id in ('J46','H18'):
         from .moth_ui import panel
         if panel(r,sid,k):
@@ -215,6 +223,7 @@ def section(sid,lab,rows,route):
     from .studio_ui import notebook
     if notebook(r,sid,k,route,_run):
         return
+    if lab.id in SPECS:device(lab,r,k,sid)
     if lab.id in sources.SOURCES:
         if lab.id=='J01':
             from .optics_lab import render
@@ -231,8 +240,7 @@ def section(sid,lab,rows,route):
         answer=sources.render(lab.id,r,k)
         if answer is not None:
             _run(db.consult,sid,r['id'],answer)
-    if lab.id in SPECS:device(lab,r,k,sid)
-    exhibits(lab,r,k,sid)
+    material=exhibits(lab,r,k,sid)
     chapter('03','用证据解释','提交前可以保存草稿')
     if d.get('studio_draft'):
         st.warning('还有未完成的自主研究。提交主报告后本轮将结束，未完成的研究不会交给教师。')
@@ -243,48 +251,24 @@ def section(sid,lab,rows,route):
     draft=d.get('draft',{})
     if draft:
         st.caption('已保存个人草稿，尚未提交。切换设备或离开页面前请再次保存修改。')
-    with st.form(k+'finish'):
-        selected=st.multiselect('引用证据',list(range(len(pool))),default=draft.get('indices',[]),format_func=lambda i:f'{i+1} · '+pool[i],key=k+'evidence',max_selections=5)
+    bench.references(k,d.get('snapshots',[]),pool,draft.get('indices',[]),material,lab.id)
+    with st.container(key='ob_finish',border=True):
+        selected=st.multiselect('引用证据',list(range(len(pool))),default=None if k+'evidence' in S else draft.get('indices',[]),format_func=lambda i:bench.short_label(pool,i),key=k+'evidence',max_selections=5)
+        bench.preview(pool,selected)
         choice=_answer(lab,'现在你怎样判断？',k+'post',draft.get('choice'))
         explanation=st.text_area('引用上面的现象或数字，解释它们怎样支持你的判断。',value=draft.get('explanation',''),max_chars=600,key=k+'analysis')
         boundary=st.text_input('这些证据还不能说明什么？',value=draft.get('boundary',''),max_chars=360,key=k+'limit')
-        save=st.form_submit_button('保存草稿，下次继续')
-        send=st.form_submit_button('提交探究报告',type='primary')
+        with st.container(horizontal=True):
+            save=st.button('保存草稿，下次继续', key=k+'save')
+            send=st.button('提交探究报告',key=k+'send',type='primary')
     if save:_run(db.save_draft,sid,r['id'],selected,choice,explanation,boundary)
     if send:_run(db.conclude,sid,r['id'],selected,choice,explanation,boundary)
 
 def device(lab,r,k,sid):
-    title,dials,_=SPECS[lab.id]
-    chapter('02', title,'可调教学模型')
-    st.caption('可调教学模型　·　先改一个变量，记录两组进行对照。下方三份教学材料相互独立，调整模型不会改写原始材料。')
-    with st.container(border=True,key='ix_instrument'):
-        a,b=st.columns([.9,1.35])
-        values=[]
-        for i,p in enumerate(dials):
-            key=k+'dial'+str(i)
-            if type(p.default)==int and len(p.options)>5 and len(set(y-x for x,y in zip(p.options,p.options[1:])))==1:
-                v=a.slider(p.label,p.options[0],p.options[-1],p.default,p.options[1]-p.options[0],key=key)
-            else:v=a.selectbox(p.label,p.options,index=p.options.index(p.default),key=key)
-            values.append(v)
-        frame,record=compute(lab.id,values)
-        with b:
-            if frame.diagram:html(frame.diagram)
-            if frame.metrics:html(bars(frame.metrics,'本轮示意'))
-            note(frame.observation)
-        a.caption(frame.principle)
-        if a.button('记入本轮观察',key=k+'pin',type='primary'):_run(db.record_model,sid,r['id'],values)
-    history=r['data'].get('snapshots',[])
-    if len(history)>=2:
-        st.markdown('**比较两次观察**')
-        chosen=history[-2:]
-        if len(history)>2:
-            earlier=st.selectbox('与最近一轮对照',range(len(history)-1),index=len(history)-2,
-                                 format_func=lambda i:'观察 '+str(history[i]['number']),key=k+'compare'+str(len(history)))
-            chosen=[history[earlier],history[-1]]
-        note(db.compare_snapshots(*chosen))
-        for col,item in zip(st.columns(2),chosen):
-            col.caption('观察 '+str(item['number']))
-            col.write(item['outcome'])
+    chapter('02',SPECS[lab.id][0],'可调教学模型')
+    values=bench.instrument(lab.id,k,r['data'].get('snapshots',[]))
+    if values is not None:
+        _run(db.record_model,sid,r['id'],values)
     if lab.id=='H16':
         with st.expander('挑战　每次扩大样本都会更接近理论比例吗？'):
             st.write('选 Aa × aa、编号 55，从 16 株扩展到 64 株。比较高茎比例与 50% 的距离，再把它和许多轮的平均值对照。')
@@ -339,15 +323,21 @@ def exhibits(lab,r,k,sid):
                     if new.strip():_run(db.observe,sid,r['id'],'自填观察（未经核实） · '+new.strip())
                     else:st.warning('请填写观察内容。')
     if r['data']['trials']:
-        st.markdown('**本轮观察簿**')
-        for i,t in enumerate(r['data']['trials'],4):
-            note(f'{i}　'+t)
+        with st.expander(f"本轮观察簿　·　{len(r['data']['trials'])} 条记录"):
+            for i,t in enumerate(r['data']['trials'],4):
+                note(f'#{i}　'+t)
+    return selected
 
 def show_report(r,teacher=False):
+    rendered=cited_picture(r)
+    if rendered:st.html(rendered)
     if r['data'].get('moth'):
         from .moth_ui import replay
         replay(r['data']['moth'])
-    for key,val in transcript(r,teacher):
+    story=reasoning(r)
+    if story:
+        st.html(story)
+    for key,val in remaining(r,teacher):
         if val:
             st.caption(key)
             note(val)
@@ -506,7 +496,7 @@ def teacher(roster):
                     st.write('**'+getname(item)+'**')
                     for part in ['final','explanation','boundary']:note(item['data'][part])
             st.caption('只有主报告会收到本次追问。')
-    with st.expander('主报告　·　'+getname(row),expanded=row['step']!=2):
+    with st.expander('主报告　·　'+getname(row),expanded=row['step']!=2 or bool(cited_picture(row))):
         show_report(row,teacher=True)
     with st.expander('对照教学参考'):
         st.write(lab.explanation);st.caption(lab.limitation)

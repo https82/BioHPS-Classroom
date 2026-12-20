@@ -145,6 +145,8 @@ def reset(code):
 def run():
     s=st.session_state
     from .atlas import stamp
+    from .bench import install
+    install()
     from .interior import styles
     html('<style>'+CSS+'</style>')
     st.html('<style>'+styles()+Path(__file__).with_name('seminar.css').read_text(encoding='utf8')+'</style>')

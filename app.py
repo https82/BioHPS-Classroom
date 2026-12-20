@@ -152,6 +152,14 @@ if '_demo_entry_applied' not in st.session_state:
         st.session_state.update(student_page='实验中心',ix_active_s1_初中view='跨课复核')
     elif entry=='trial':
         st.session_state['bio_showcase']=True
+    elif entry=='bench':
+        st.session_state['bio_bench']=True
+        if st.query_params.get('lesson') in ('J01','H24','H16'):
+            st.session_state['ob_demo_choice']=st.query_params['lesson']
+if st.session_state.get('bio_bench'):
+    from inquiry.bench_demo import run as run_bench
+    run_bench()
+    st.stop()
 if st.session_state.get('bio_moth_demo'):
     from inquiry.moth_ui import run as run_moth
     run_moth()

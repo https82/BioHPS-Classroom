@@ -241,16 +241,50 @@ def transcript(r,teacher=False):
         from .practice import lines
         yield from lines(d['practice'])
 
+_CORE={'探究问题','初始判断','初始理由','修订判断','学生解释','证据局限'}
+
+
+def reasoning(r):
+    d=r['data']
+    if not d.get('submitted') or not d.get('final') or not d.get('prediction'):
+        return ''
+    status='保留初判' if d['prediction']==d['final'] else '修订初判'
+    return ('<div class="ob-story"><div class="ob-replay-title">判断与依据<small>'+status+
+            '</small></div><div class="ob-topic">'+e(d['question'])+'</div>'
+            '<div class="ob-thinking"><div><b>初始判断</b><strong>'+e(d['prediction'])+
+            '</strong><span>初始理由</span>'+e(d.get('reason') or '未填写')+'</div>'
+            '<div><b>修订判断</b><strong>'+e(d['final'])+
+            '</strong><span>学生解释</span>'+e(d.get('explanation',''))+'</div></div>'
+            '<div class="ob-bound"><b>证据局限</b>'+e(d.get('boundary',''))+'</div></div>')
+
+
+def remaining(r,teacher=False):
+    core=_CORE if reasoning(r) else set()
+    for label,text in transcript(r,teacher):
+        if label not in core and text:
+            yield label,text
+
+
 def report_html(r):
+    from .observation import cited_picture, styles
     title=r['lesson']+' · '+r['data']['title']
-    blocks=''.join('<h3>'+e(label)+'</h3><div class="ix-record">'+e(text)+'</div>' for label,text in transcript(r) if text)
+    blocks=reasoning(r)+cited_picture(r)
+    blocks+=''.join('<h3>'+e(label)+'</h3><div class="ix-record">'+e(text)+'</div>'
+                    for label,text in remaining(r))
     if r['data'].get('moth'):
         from .moth_ui import gallery
         blocks+='<h3>林间寻蛾 · 逐图回放</h3>'+gallery(r['data']['moth'])
+    stamp=r['updated'].replace('T',' ').replace('+00:00',' UTC')
     header=banner('BIOHPS　/　'+('虚构试讲 · ' if r['data'].get('rehearsal') else '')+'探究档案　'+r['student']+'　#'+str(r['id']),title,
-                  STATUS[r['step']]+'　·　教材任务版本 '+r['version']+'　·　更新时间 '+r['updated'])
-    markup='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+'</title><style>'+CSS+"""
-    body{margin:28px auto;padding:0 16px;max-width:840px;color:#174946;font:16px/1.6 system-ui,sans-serif}
-    h3{font-size:15px;margin:14px 0 4px;break-after:avoid}.ix-record{break-inside:avoid}small{color:#536975}
-    </style><body>"""+header+blocks+'<small>教学材料和模型结果仅供解释练习。用户自填观察单独标注，未经平台核实。时间按 UTC 记录。</small></body></html>'
+                  STATUS[r['step']]+'　·　'+stamp)
+    markup='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+'</title><style>'+CSS+styles()+"""
+    body{margin:26px auto;padding:0 16px;max-width:960px;color:#133f34;background:#f8f7f1;font:16px/1.6 system-ui,sans-serif}
+    .ix-banner{background:linear-gradient(110deg,#0d372c,#18523e)}.ix-kicker{color:#ffdc9b}
+    .ix-title{font-family:"Songti SC",SimSun,serif}.ix-sub{color:#e6eee3}
+    h3{font-size:15px;margin:16px 0 5px;break-after:avoid}
+    .ix-record{break-inside:avoid;background:white;border-color:#82a797;color:#244139}
+    footer{padding:20px 0;color:#536957;font-size:13px;line-height:1.8}
+    @media(max-width:540px){body{margin:14px auto;padding:0 12px}.ix-banner{padding:18px}.ix-sub{font-size:12px}}
+    @media print{body{margin:0;print-color-adjust:exact;background:white}.ix-banner,.ob-thinking>div{break-inside:avoid}}
+    </style><body>"""+header+blocks+'<footer>教材任务版本 '+e(r['version'])+'<br>教学材料和模型结果仅供解释练习。用户自填观察单独标注，未经平台核实。时间按 UTC 记录。</footer></body></html>'
     return markup.encode('utf-8')

@@ -66,40 +66,12 @@ def line(x1,y1,x2,y2,color='#476c73',width=2):
 @register('J01 J03 J06 H04', '显微视野', dial('目镜倍数', 10, 15), dial('物镜倍数', 10, 4, 40),
           dial('示意标本', '表皮细胞', '上皮细胞', '番茄果肉细胞'), scale('焦面偏移', -3, 3, 1, 0))
 def scope(eye, obj, spec, focus):
-    # Use a fixed field number; a repeated vector tile keeps the DOM small even at 4×.
+    from .lens_art import eyepiece
     diameter = 18 / obj
     mag = eye * obj
-    pitch_um = {'表皮细胞': 90, '上皮细胞': 60, '番茄果肉细胞': 170}[spec]
-    gap = 204 * pitch_um / (1000 * diameter)
-    repeat = f'ix{pitch_um}o{obj}f{focus + 3}'
-    radius = max(.55, .105*gap)
-    border = min(1.4, .085*gap)
-    pattern = ''
-    for i in range(2):
-        for j in range(2+i):
-            x, y = gap*(j+.5-i*.5), gap*(i+.5)
-            if spec == '表皮细胞':
-                pattern += rect(x-gap*.49, y-gap*.49, gap*.98, gap*.98, '#d5ebbc', '#75a48a', gap*.1)
-            elif spec == '上皮细胞':
-                pattern += circle(x, y, gap*.46, '#dfebf2', '#8bafc9')
-            else:
-                pattern += circle(x, y, gap*.48, '#ffe1c1', '#d39b63')
-                for dx,dy in ((-.25,.2), (.26,.19), (0,-.3)):
-                    pattern += circle(x+dx*gap, y+dy*gap, .055*gap, '#c85e36')
-            pattern += circle(x-gap*.15, y+gap*.1, radius, '#56538c')
-    pattern = pattern.replace('stroke-width="2"', f'stroke-width="{border:.2f}"')
-    tile = f'<pattern id="{repeat}" patternUnits="userSpaceOnUse" width="{gap*2}" height="{gap*2}">{pattern}</pattern>'
-    blur = abs(focus)*1.25
-    shape = (f'<defs>{tile}<filter id="{repeat}blur"><feGaussianBlur stdDeviation="{blur}"/></filter></defs>'
-             + circle(159,121,108,'#174c52') + circle(159,121,102,'#f9faf6')
-             + f'<circle cx="159" cy="121" r="102" fill="url(#{repeat})" filter="url(#{repeat}blur)"/>')
-    shape += txt(407,61, f'{mag} ×','#087d76',32) + txt(407,89,'总放大倍数')
-    shape += txt(407,127,f'视野直径约 {diameter:g} mm') + txt(407,153,'视场数设为 18 mm')
-    bar_mm = 1 if obj == 4 else .5 if obj == 10 else .1
-    half = 102 * bar_mm / diameter
-    shape += line(407-half,183,407+half,183,'#166a67',4) + txt(407,207,f'{bar_mm:g} mm')
+    shape = eyepiece(eye, obj, spec, focus, diameter)
     return Frame(f'{spec}模型放大 {mag} 倍，估计视野直径 {diameter:g} mm，焦面偏移 {focus} 格。',
-                 '总放大倍数等于目镜与物镜倍数的乘积。固定视场数时，视野直径约为视场数除以物镜倍数。请比较同一种标本，图中规则排列为示意。', svg(shape))
+                 '总放大倍数等于目镜与物镜倍数的乘积。固定视场数时，视野直径约为视场数除以物镜倍数。请比较同一种标本，图中规则排列为示意。', shape)
 
 
 @register('H05', '真核细胞模型切面', scale('切面距核中心（模型格）', -6, 6, 1, 0))
@@ -229,17 +201,10 @@ def cross(parents,n,seed):
     d=simulate_cross(a,b,n,seed)
     obs=d['phenotypes']['高茎']
     p=expected_phenotypes(a,b)['高茎']
-    s=txt(320,31,'等可能的配子组合',size=17)
-    for j,gb in enumerate(b):
-        s+=txt(244+148*j,63,gb)
-        for i,ga in enumerate(a):
-            child=''.join(sorted(ga+gb))
-            x=174+148*j;y=74+i*73
-            s+=rect(x,y,138,66,'#e8daef' if child=='aa' else '#bce9d0')
-            s+=txt(x+69,y+40,child,size=23)
-    for i,ga in enumerate(a):s+=txt(127,113+i*73,ga)
+    from .field_art import cross_plate
+    s=cross_plate(a,b,n,obs,p)
     return Frame(f'显性 {obs}、隐性 {n-obs}。显性观察比例 {obs/n:.2%}，理论值 {p:.0%}，相差 {abs(obs/n-p)*100:.2f} 个百分点。',
-        '单基因完全显性、配子随机结合。固定编号扩样时复用同一随机序列前段。模拟展示模型推论，不能独立证明模型为真。',svg(s),
+        '单基因完全显性、配子随机结合。固定编号扩样时复用同一随机序列前段。模拟展示模型推论，不能独立证明模型为真。',s,
         (('显性',obs),('隐性',n-obs)))
 
 @lru_cache(maxsize=1)
@@ -355,12 +320,9 @@ def quadrat(n,seed,method):
     order=random.Random(seed).sample(range(25),25) if method.startswith('随机') else sorted(range(25),key=lambda i:-counts[i])
     selected=order[:n]
     estimate=mean(counts[i] for i in selected)
-    s=''
-    for i,k in enumerate(counts):
-        x=32+i%5*44;y=14+i//5*44
-        s+=rect(x,y,40,40,'#9edccc' if i in selected else '#e0e8e8')+txt(x+20,y+25,k)
-    s+=txt(390,72,'每格面积 1 ㎡')+txt(390,117,f'{estimate:.2f} 株/㎡',size=24)+txt(390,162,'绿色为所选样方')
-    return Frame(f'估计 {estimate:.2f} 株/㎡，整块教学样地 {mean(counts):.2f} 株/㎡。','固定编号增加随机样方会保留先前样方。只看密集区与抽样编号无关。真实调查通常不知道总体均值。',svg(s))
+    from .field_art import quadrat_plate
+    s=quadrat_plate(counts,selected)
+    return Frame(f'估计 {estimate:.2f} 株/㎡，整块教学样地 {mean(counts):.2f} 株/㎡。','固定编号增加随机样方会保留先前样方。只看密集区与抽样编号无关。真实调查通常不知道总体均值。',s)
 
 @register('H42','重见标记比例',scale('初标数',20,80,5,40),scale('再观察数',20,80,5,50),scale('标记重见数',0,20,1,10))
 def mark(m,c,r):
