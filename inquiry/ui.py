@@ -8,7 +8,8 @@ import streamlit as st
 
 from . import records as db
 from .catalog import lessons, search, option_order, CRITIQUES
-from .present import CSS, banner, strip, bars, report_html, transcript, e, icon
+from .present import CSS, banner, strip, bars, report_html, transcript, e, specimen, illustration
+from .interior import cover, section as chapter
 from .models import SPECS, compute, sample_check
 from . import senior_models, junior_models   # register all authored instruments
 from . import nature_models, body_models, ecology_models
@@ -54,13 +55,13 @@ def _run(fn,*args):
     st.rerun()
 
 def card(lab,route,status=''):
-    with st.container(border=True):
-        met=lab.id+'　/　'+lab.kind+' · '+genre(lab)
-        if lab.id in sources.SOURCES: met+=' · 史料挑战'
-        from .studio import cases
-        if lab.id in cases(): met+=' · 自主研究'
-        if not lab.page: met+=' · 拓展'
-        html(f'<div class="ix-lesson"><div class="ix-mini">{icon(lab.kind)}{e(met)}</div><div class="ix-name">{e(lab.title)}</div><div class="ix-muted">{e(lab.question)}</div></div>')
+    from .studio import cases
+    tags=[]
+    if lab.id in sources.SOURCES: tags.append('史料挑战')
+    if lab.id in cases(): tags.append('自主研究')
+    if not lab.page: tags.append('拓展')
+    with st.container(key='ix_specimen_'+lab.id,height='stretch'):
+        st.html(specimen(lab,genre(lab),tags))
         st.button(status or '开始探究　→',key=route+'card'+lab.id,on_click=jump,args=(route,lab.id),width='stretch')
 
 def _route(sid,stage):
@@ -99,8 +100,7 @@ def student(sid,stage):
     other=_route(sid,'高中' if stage=='初中' else '初中')
     if route+'view' not in S and S.get(other+'view') in pages[2:]:
         S[route+'view']=S[other+'view']
-    from .atlas import cover
-    view=st.radio('查看内容',pages,horizontal=True,label_visibility='collapsed',key=route+'view')
+    view=st.radio('查看内容',pages,horizontal=True,label_visibility='collapsed',key=route+'view',width='stretch')
     if view==pages[4]:
         from .bridge_ui import student as bridge_student
         return bridge_student(sid)
@@ -114,8 +114,9 @@ def student(sid,stage):
         from .studio_ui import directory
         return directory(stage,route,rows)
     if view==pages[0]:
-        from .exhibition import lab_banner
-        lab_banner(stage,len(by_stage),sum(l.id in SPECS for l in by_stage),len(completed))
+        cover('lab','今天想验证什么？',
+              f'{len(by_stage)} 项任务 · {sum(l.id in SPECS for l in by_stage)} 项可调模型 · 已交 {len(completed)} 项',
+              stage+'生物 · 实验目录')
         from .archive import personal,STATE
         inbox=[r for r in personal(sid) if r['phase'] in ('start','asked') and lessons()[r['code']].stage==stage]
         for r in inbox:
@@ -127,7 +128,10 @@ def student(sid,stage):
             st.caption('下载后用浏览器打开，可独立练习并打印单题。文件不含班级数据，不会自动提交给老师。')
             st.download_button('下载课后巩固本',workbook(),'BioHPS_Practice.html','text/html',key=route+'workbook')
     if view==pages[1]:
-        if not mine:st.info('本学段暂时没有报告。可以从目录自主探究，或请教师分配一项任务。')
+        cover('lab','我的任务与反馈','从上次的观察继续，查看教师追问和已交报告。',stage+'生物 · 探究记录')
+        if not mine:
+            st.info('本学段暂时没有报告。可以从目录自主探究，或请教师分配一项任务。')
+            st.button('打开实验目录　→',key=route+'empty_catalog',on_click=jump,args=(route+'view',pages[0]))
         for r in sorted(mine,key=lambda r: [3,0,1,5,4,2,6].index(r['step'])):
             with st.container(border=True):
                 lab=lessons()[r['lesson']]
@@ -153,10 +157,11 @@ def student(sid,stage):
         labs.sort(key=lambda v:favorites.index(v.id) if v.id in favorites else 100)
     group=(len(labs)+5)//6
     signature=hashlib.sha256(','.join(l.id for l in labs).encode()).hexdigest()[:10]
-    brief,turn=st.columns([3,1],vertical_alignment='center')
+    with st.container(key='ix_pagination'):
+        brief,turn=st.columns([3,1],vertical_alignment='center')
     page=turn.selectbox('翻页',list(range(group)),format_func=lambda p:f'第 {p+1} / {group} 页',
                       key=route+'page'+signature,label_visibility='collapsed') if group>1 else 0
-    brief.caption(f'显示第 {page*6+1} 至 {min(len(labs),page*6+6)} 项，共 {len(labs)} 项。每项可独立提交。')
+    brief.html(f'<div class="ix-folio"><strong>课题索引</strong><span>{page*6+1} – {min(len(labs),page*6+6)}　/　{len(labs)} 项</span><small>每项可独立提交</small></div>')
     shown=labs[page*6:page*6+6]
     for i in range(0,len(shown),3):
         for col,lab in zip(st.columns(3),shown[i:i+3]):
@@ -173,7 +178,9 @@ def _answer(lab,text,key,saved=None):
 
 def section(sid,lab,rows,route):
     k=route+'_'+lab.id
-    html(banner(f'{lab.id}　/　{lab.kind} · {genre(lab)}',lab.title,lab.question))
+    st.html('<div class="ix-front ix-'+e(lab.kind)+'"><div><div class="ix-stamp">'+
+            e(f'{lab.id}　/　{lab.kind} · {genre(lab)}')+'</div><div role="heading" aria-level="1" class="ix-head">'+
+            e(lab.title)+'</div><div class="ix-question">'+e(lab.question)+'</div></div>'+illustration(lab)+'</div>')
     show_origin(lab)
     from .archive import cases as readings
     if lab.id in readings():
@@ -188,7 +195,7 @@ def section(sid,lab,rows,route):
     if latest and latest['step']<2 and latest['data'].get('instruction'):
         st.caption('教师任务');note(latest['data']['instruction'])
     if not latest or latest['step']!=1:
-        st.markdown('#### 01　先独立判断')
+        chapter('01','先独立判断','下一步 · 打开证据')
         tag=k+'new'+str(latest['id'] if latest else 'first')
         with st.form(tag):
             guess=_answer(lab,'哪一种说法更有根据？',tag+'pre')
@@ -226,7 +233,7 @@ def section(sid,lab,rows,route):
             _run(db.consult,sid,r['id'],answer)
     if lab.id in SPECS:device(lab,r,k,sid)
     exhibits(lab,r,k,sid)
-    st.markdown('#### 03　用证据解释')
+    chapter('03','用证据解释','提交前可以保存草稿')
     if d.get('studio_draft'):
         st.warning('还有未完成的自主研究。提交主报告后本轮将结束，未完成的研究不会交给教师。')
     if d.get('studio'):
@@ -248,7 +255,7 @@ def section(sid,lab,rows,route):
 
 def device(lab,r,k,sid):
     title,dials,_=SPECS[lab.id]
-    st.markdown('#### 02　'+title)
+    chapter('02', title,'可调教学模型')
     st.caption('可调教学模型　·　先改一个变量，记录两组进行对照。下方三份教学材料相互独立，调整模型不会改写原始材料。')
     with st.container(border=True,key='ix_instrument'):
         a,b=st.columns([.9,1.35])
@@ -290,11 +297,11 @@ def device(lab,r,k,sid):
                     _run(db.observe,sid,r['id'],f'模拟汇总 · Aa × aa 由 16 扩至 64 株，1,000 轮中 {worse} 轮更远，两档平均偏差为 {stats[0]}、{stats[1]} 个百分点。')
 
 def exhibits(lab,r,k,sid):
-    st.markdown(('#### ' if lab.id in SPECS else '#### 02　')+'对照证据')
+    chapter('02' if lab.id not in SPECS else '↔','对照证据','选择两份材料进行比较')
     st.caption('以下是编写的教学情境、示意数据或理论值。没有使用真实学生或患者资料。')
     for i,(col,(name,value)) in enumerate(zip(st.columns(3),lab.exhibits)):
         with col:
-            with st.container(border=True):
+            with st.container(key='ix_evidence_'+str(i),height='stretch'):
                 html(f'<div class="ix-mini ix-exhibit">材料 {i+1}</div><div class="ix-name">{e(name)}</div><div class="ix-muted">{e(value)}</div>')
                 if lab.values:st.caption(lab.unit+'　'+str(lab.values[i]))
     pairs=[(0,1),(0,2),(1,2)]
@@ -392,7 +399,19 @@ def personal_summary(sid):
 def teacher(roster):
     prepare()
     all_rows=db.teacher_copy(db.reports(),roster)
-    view=st.radio('工作区',['报告复核','分组追问','练习点评','学习变化','隔日独立作答','研究记录','证据研读','布置实验','数据导出','跨课复核'],horizontal=True,key='ix_teacher',label_visibility='collapsed')
+    view=st.radio('工作区',['报告复核','分组追问','练习点评','学习变化','隔日独立作答','研究记录','证据研读','布置实验','数据导出','跨课复核'],horizontal=True,key='ix_teacher',label_visibility='collapsed',width='stretch')
+    intros={
+        '报告复核':('学生如何得出这个结论？','对照初判与修订，看看哪些证据让学生改变了想法。'),
+        '分组追问':('相同的答案，不同的理由','按学生的解释分组，再选择值得追问的地方。'),
+        '练习点评':('给下一次尝试的反馈','回看练习中的解释，指出一处可以继续推敲的地方。'),
+        '学习变化':('从初判到修订','对照两次判断，回到报告中寻找改变的依据。'),
+        '跨课复核':('同一个问题，换一份材料','结合两份研读记录，挑选下一份独立作答材料。'),
+        '布置实验':('发起一次班级探究','选择课题、查看材料，再写下这次希望学生回答的问题。'),
+        '数据导出':('整理探究档案','按实验筛选已保存的记录，妥善保管学生的作答。'),
+    }
+    if view in intros:
+        title,lead=intros[view]
+        cover('review',title,lead,'实验教学 · '+view)
     if view in ('报告复核','分组追问','练习点评','布置实验','数据导出'):
         html(strip([('已交报告人数',len({r['student'] for r in all_rows if 'submitted' in r['data']})),
                     ('待复核报告',sum(r['step']==2 for r in all_rows)),('待学生复测',sum(r['step']==3 for r in all_rows)),
@@ -441,6 +460,7 @@ def teacher(roster):
         return
     if not all_rows:
         st.info('暂时还没有实验记录。可先布置实验，学生进入“实验中心 → 我的任务与反馈”即可查看。')
+        st.button('选择要布置的实验　→',key='ix_empty_assign',on_click=jump,args=('ix_teacher','布置实验'))
         return
     ids=list(dict.fromkeys(r['lesson'] for r in all_rows))
     if view=='数据导出':

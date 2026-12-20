@@ -1,4 +1,6 @@
 """Safe HTML for classroom display and standalone UTF-8 reports."""
+from base64 import b64encode
+from functools import lru_cache
 from html import escape
 from .records import STATUS, compare_snapshots
 
@@ -60,6 +62,108 @@ def icon(kind):
     return ('<span class="ix-icon"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" '
             'stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">'
             +ICONS[kind]+'</svg></span>')
+
+# Small editorial illustrations. They are decorative, never evidence or a
+# diagram to be interpreted by the learner. Each has a common 160 × 100 plate.
+_MOTIFS = {
+    'lens': 'J01 J02 J03 J05 J06 J07 J11 J29 J30 J36 H04 H12',
+    'seed': 'J17 J18 J21 J22 J23 J50 J51 H22 H36 H43',
+    'leaf': 'J08 J20 J24 H03 H09 H10 H46',
+    'moth': 'J46 J52 H18 H42',
+    'peas': 'J44 J45 H16 H41',
+    'breath': 'J33 J34 J48',
+    'cell': 'J04 H02 H05 H06 H07',
+    'helix': 'J43 H13 H17 H37 H38 H44',
+    'chromosomes': 'H14 H15 H40',
+    'field': 'J13 J14 J15 J16 J49 J53 H24 H26 H27 H29 H30 H31 H45',
+}
+_CODE_MOTIF = {code: name for name, codes in _MOTIFS.items() for code in codes.split()}
+_DEFAULT_MOTIF = dict(观察='lens',建模='cube',对照='flask',调查='book',评议='book')
+
+_DRAWINGS = {
+    'lens': ('<path fill="url(#metal)" d="M84 29C123 25 131 70 102 82H86C122 63 110 37 81 40Z"/>'
+             '<path fill="#153d3a" d="M77 69H87L103 85H69Z"/><rect x="45" y="82" width="71" height="8" rx="4" fill="url(#metal)"/>'
+             '<g transform="rotate(30 71 39)"><path fill="#173d3b" d="M64 12H78V59H64Z"/>'
+             '<rect x="62" y="17" width="18" height="32" rx="2" fill="url(#metal)"/>'
+             '<path d="M61 10H81V15H61ZM59 49H83V53H59Z" fill="#193932"/><path d="M65 20V46M63 25H79" stroke="#fff7da"/></g>'
+             '<circle cx="86" cy="35" r="8.5" fill="#1c4640"/><circle cx="86" cy="35" r="5" fill="url(#metal)"/>'
+             '<rect x="37" y="61" width="52" height="5" rx="2" fill="#22524b"/><ellipse cx="65" cy="74" rx="10" ry="4" transform="rotate(-16 65 74)" fill="#fffbdf"/>'),
+    'seed': ('<path d="M26 76Q75 71 135 76M41 80L113 82" stroke="#997850"/>'
+             '<path d="M74 89Q70 83 83 74C100 56 68 48 77 31" stroke="#3b7046" stroke-width="4"/>'
+             '<path d="M72 91L80 84M77 85L71 82M81 77L91 85" stroke="#7d5930"/>'
+             '<path d="M83 72C52 82 48 53 67 55Q77 57 83 72Z" fill="url(#metal)"/>'
+             '<path d="M76 36Q38 54 31 15Q75 8 76 36Z" fill="url(#jade)"/>'
+             '<path d="M76 34Q84 -3 127 15Q106 49 76 34Z" fill="url(#lime)"/>'
+             '<path d="M42 20Q69 30 76 36Q92 22 114 17M62 29L55 19M60 28L49 31M92 24L99 15M88 28L105 29" stroke="#e9e7b6"/>'),
+    'leaf': ('<path d="M46 78C16 20 81 29 122 6C128 62 103 98 46 78Z" fill="url(#jade)"/>'
+             '<path d="M46 78C89 90 117 60 122 6Q72 60 46 78" stroke="none" fill="#e2c965" opacity=".33"/>'
+             '<path stroke="#e7ecae" d="M43 80Q79 57 119 10M54 72Q40 57 46 46M65 63Q56 44 63 33M77 51Q70 37 80 25M93 38L98 22M56 71Q76 76 93 65M71 57Q94 60 107 46M88 42Q102 45 114 30M48 68L45 57M43 63L38 58M82 70L94 69"/>'
+             '<path d="M28 91Q37 86 47 78" stroke-width="3"/><circle cx="87" cy="31" r="4.5" fill="#ecffed" opacity=".7"/><circle cx="85" cy="29" r="1.8" stroke="none" fill="#fff"/>'),
+    'breath': ('<path d="M71 31C48 10 27 66 37 84Q42 91 68 75Q74 70 71 31ZM89 31C112 10 133 66 123 84Q118 91 92 75Q86 70 89 31Z" fill="url(#coral)"/>'
+               '<path d="M76 9V34L59 49L63 54L80 41L97 54L101 49L84 34V9Z" fill="#ffe1c1"/>'
+               '<path stroke="#ffedcf" stroke-width="2.6" d="M61 51L47 55M57 53L50 69M54 61L61 66M99 51L113 55M103 53L110 69M106 61L99 66M103 52L103 42M57 52L57 42"/>'
+               '<path d="M77 16H83M77 21H83M77 26H83M77 31H83"/>'),
+    'cell': ('<g transform="rotate(-20 80 50)"><rect x="29" y="17" rx="15" width="101" height="66" fill="url(#lime)"/>'
+             '<rect x="34" y="22" width="91" height="56" rx="12" fill="#eff4c9"/><path d="M50 39Q72 24 111 39Q123 55 101 67Q71 76 50 60Z" fill="#b3dcd0"/>'
+             '<circle cx="59" cy="43" r="13" fill="url(#jade)"/><circle cx="57" cy="45" r="5" fill="#f8cd86"/>'
+             '<path d="M80 31Q73 26 75 35T89 33M42 56Q32 56 42 63T50 59M92 70Q83 72 95 74T105 69M109 39Q113 22 119 38T110 47" fill="#74a847"/></g>'),
+    'field': ('<path fill="url(#lime)" d="M12 66Q39 48 79 56T148 62L128 79H32Z"/>'
+              '<path d="M38 69L62 49L123 52L103 73ZM56 56L116 59M46 62L110 66M81 50L58 70M102 51L80 72" stroke="#faf7dc" stroke-width="2"/>'
+              '<path d="M50 65Q54 35 27 18Q44 53 39 65M37 67L23 47L30 66M115 56Q119 26 139 17Q125 38 124 57M125 62Q128 50 150 43L132 63M64 55Q57 40 61 21L69 57" fill="url(#jade)"/>'
+              '<path stroke="#8f613c" d="M115 59L109 15M106 20L112 16M107 25L114 21M103 15L109 18" stroke-width="2"/>'),
+    'cube': ('<path d="M39 29L82 10L122 30L122 73L80 93L39 74Z" fill="url(#lime)"/>'
+             '<path fill="url(#jade)" d="M39 29L81 49V93L39 74Z"/><path fill="#fff6c8" d="M39 29L82 10L122 30L81 49Z"/>'
+             '<path stroke="#c09244" d="M59 20L102 39M59 39L102 20"/><path d="M60 40V84M102 40V83M39 51L81 71L122 51" stroke="#fff7db"/>'),
+    'flask': ('<path d="M65 14H95V22H91V43L118 78Q125 89 111 89H49Q37 89 43 78L69 43V22H65Z" fill="#ecfffb"/>'
+              '<path d="M48 81L64 59Q85 64 96 59L112 81Q114 85 102 85H54Q45 85 48 81Z" fill="url(#jade)"/>'
+              '<path d="M69 22H91M73 28V44L62 60M88 38H82M88 32H83"/><g fill="url(#metal)"><circle cx="85" cy="52" r="5"/><circle cx="74" cy="70" r="3"/><circle cx="95" cy="77" r="6"/></g>'),
+    'book': ('<path fill="url(#jade)" d="M20 23H137V87H20Z"/><path fill="#fff7d7" d="M80 26Q94 14 131 17V80Q98 76 80 86Q58 75 26 80V17Q64 14 80 26V86"/>'
+             '<path stroke="#aa8c5b" d="M36 29L69 34M36 38L69 43M36 47L61 50M36 56L69 61M36 65L57 66"/>'
+             '<path fill="url(#lime)" d="M101 60Q84 33 121 30Q124 57 101 60Z"/><path d="M94 68L116 37"/>'),
+    'peas': ('<path d="M18 70C46 18 95 56 132 15Q124 80 18 70Z" fill="url(#jade)"/>'
+             '<path d="M23 68Q48 40 81 41Q116 40 132 15Q128 48 93 59Q65 70 23 68Z" fill="#cedf83"/>'
+             + ''.join(f'<circle cx="{x}" cy="{y}" r="10" fill="url(#pea)"/>' for x,y in [(47,55),(68,51),(89,46),(108,37)])+
+             '<path d="M18 70Q96 67 132 15Q113 80 18 70Z" fill="url(#lime)"/><path d="M132 15Q145 13 143 32C139 41 134 22 150 24"/>'),
+    'chromosomes': ''.join(
+        f'<g transform="translate({x} {y}) rotate({angle})" stroke="{color}" stroke-width="10">'
+        '<path d="M-12 -27Q12 6 12 27M12 -27Q-12 6 -12 27"/><circle r="4" stroke="#e6c46a" fill="#e6c46a" stroke-width="2"/></g>'
+        for x,y,angle,color in [(55,41,-21,'#196b58'),(104,59,26,'#b97345')]),
+    'helix': ('<g transform="rotate(-22 80 50)"><path stroke="#a37b3f" stroke-width="2.3" d="M28 39V61M35 34V66M43 31V69M51 34V66M59 40V60M74 42V58M82 36V64M90 31V69M98 31V69M106 36V64M114 42V58M129 40V60"/>'
+              '<path stroke="#17634c" stroke-width="6" d="M17 50Q43 10 69 50T121 50L135 33"/><path stroke="#d28e46" stroke-width="6" d="M17 50Q43 90 69 50T121 50L135 67"/></g>'),
+    'moth': (''.join(f'<g transform="translate(80 49) scale({sign} 1)">'
+                     '<path d="M0 -12Q36 -45 65 -24Q73 -7 35 4Q44 28 25 35Q9 39 0 9Z" fill="url(#metal)"/>'
+                     '<path d="M6 -9Q26 -15 30 7Q24 16 11 22M7 -14Q39 -19 45 1M24 -29Q47 -19 47 0M7 3L35 4M2 -10Q12 -34 25 -39"/>'
+                     '<circle cx="23" cy="-12" r="4" fill="#fff6c0"/><circle cx="22" cy="20" r="6" fill="#32594c"/><circle cx="22" cy="20" r="3" fill="#f9e9cb"/></g>' for sign in (-1,1))
+             + '<ellipse cx="80" cy="50" rx="6" ry="25" fill="#604530"/>')
+}
+
+
+@lru_cache(maxsize=None)
+def _miniature(name):
+    gradients = ''.join(
+        f'<linearGradient id="{key}" x2=".85" y2="1"><stop stop-color="{a}"/>'
+        f'<stop offset=".55" stop-color="{b}"/><stop offset="1" stop-color="{c}"/></linearGradient>'
+        for key,a,b,c in [('jade','#97b960','#438451','#164a39'),('lime','#edf2b6','#adc85c','#4b8550'),
+                          ('coral','#f5c5a5','#d98e76','#a64b47'),('metal','#986332','#f8dc8f','#9f642a')]
+    )
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100"><defs>' + gradients +
+           '<radialGradient id="pea" cx=".3" cy=".3" r=".7"><stop stop-color="#eafca7"/>'
+           '<stop offset="1" stop-color="#50842d"/></radialGradient></defs>'
+           '<g stroke="#284c3d" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" fill="none">' +
+           _DRAWINGS[name] + '</g></svg>')
+    return '<img class="ix-print" alt="" src="data:image/svg+xml;base64,' + b64encode(svg.encode()).decode() + '">'
+
+
+def illustration(lab):
+    return _miniature(_CODE_MOTIF.get(lab.id, _DEFAULT_MOTIF[lab.kind]))
+
+
+def specimen(lab,medium,tags):
+    return ('<div class="ix-lesson"><div class="ix-plate ix-'+e(lab.kind)+'"><div><strong>'+e(lab.id)+'</strong>'
+            '<span>'+e(lab.kind)+'　/　'+e(medium)+'</span></div>'+illustration(lab)+'</div>'
+            '<div class="ix-copy"><div class="ix-name" role="heading" aria-level="3">'+e(lab.title)+'</div>'
+            '<div class="ix-muted">'+e(lab.question)+'</div></div>'+
+            ('<div class="ix-labels">'+''.join('<span>'+e(tag)+'</span>' for tag in tags)+'</div>' if tags else '')+'</div>')
 
 def banner(kicker,title,subtitle):
     return ('<div class="ix-banner"><div class="ix-kicker">'+e(kicker)+'</div><div class="ix-title">'+

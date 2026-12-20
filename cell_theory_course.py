@@ -43,22 +43,26 @@ CHECKS=[
 
 
 def render_cell_lesson(student):
-    st.markdown('## 细胞学说是怎样建立的？')
-    st.write('从观察软木开始，认识细胞学说的证据、核心内容和适用范围。')
+    from inquiry.interior import section
+    from html import escape
+    section('§','细胞学说是怎样建立的？','专题研读')
     tabs=st.tabs(['系统讲解','科学史探究','知识检测'])
     with tabs[0]:
         idx=st.selectbox('本课学习内容',range(len(LESSON_STEPS)),format_func=lambda i:f'{i+1:02d} · {LESSON_STEPS[i][0]}',key=f'cell_step_{student}')
-        st.progress((idx+1)/len(LESSON_STEPS))
-        st.markdown('### '+LESSON_STEPS[idx][0])
-        st.markdown(LESSON_STEPS[idx][1])
+        with st.container(key='reading_excerpt'):
+            st.progress((idx+1)/len(LESSON_STEPS))
+            section(f'{idx+1:02d}',LESSON_STEPS[idx][0])
+            st.markdown(LESSON_STEPS[idx][1])
     with tabs[1]:
         st.markdown('### 从观察到细胞学说')
-        for name,detail in [
+        milestones=[
             ('胡克的观察','软木切片呈现有规律的小室，打开微观观察的入口'),
             ('更多活细胞观察','其他研究者观察活细胞与微生物，增加不同样本的证据'),
             ('动植物研究的汇合','施莱登、施旺将不同生物的研究联系起来'),
-            ('细胞来源观点的发展','后续研究逐渐完善关于新细胞来源的解释')]:
-            st.markdown(f'**{name}：** {detail}')
+            ('细胞来源观点的发展','后续研究逐渐完善关于新细胞来源的解释')]
+        st.html('<div class="rd-timeline">'+''.join(
+            f'<div><i>{index:02d}</i><b>{escape(name)}</b>{escape(detail)}</div>'
+            for index,(name,detail) in enumerate(milestones,1))+'</div>')
         with st.form(f'cell_hps_{student}'):
             choice=st.radio('如果想检验“不同生物具有共同细胞结构基础”，哪种研究更可靠？',
                             ['只观察一次软木切片','比较多种动植物细胞的独立观察结果','不观察直接引用名人观点'],index=None)

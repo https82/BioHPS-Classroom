@@ -1,0 +1,166 @@
+/* Laboratory catalogue and review desk. All actions are still native
+   controls. The keyed containers also work in the isolated classroom. */
+body :is(.st-key-interior_lab,.st-key-interior_review){
+  --room-ink:#133e34;--room-shade:#526959;--room-rule:#dce3d7;--room-page:#fffefa;
+}
+
+/* Session views use one compact navigation rail with a visible checked state. */
+body [data-testid=stApp] :is(.st-key-ix_teacher,[class*="st-key-ix_active_"][class*="view"]) [role=radiogroup]{
+  display:flex;gap:4px;flex-wrap:wrap;background:#e9ede5;border:1px solid #dfe6da;
+  padding:4px;border-radius:14px;align-items:stretch;width:100%;margin:0
+}
+body [data-testid=stApp] [class*="st-key-ix_active_"][class*="view"] [role=radiogroup]>div{flex:1 1 auto}
+body [data-testid=stApp] :is(.st-key-ix_teacher,[class*="st-key-ix_active_"][class*="view"]) [role=radiogroup] label{
+  display:flex;flex:1 1 auto;min-height:36px;align-items:center;justify-content:center;background:transparent;box-shadow:none;
+  border:0;border-radius:10px;margin:0!important;padding:5px 8px!important;color:#406153;cursor:pointer;gap:0!important
+}
+body [data-testid=stApp] :is(.st-key-ix_teacher,[class*="st-key-ix_active_"][class*="view"]) [role=radiogroup] label>div>div:first-child{
+  display:none
+}
+body [data-testid=stApp] :is(.st-key-ix_teacher,[class*="st-key-ix_active_"][class*="view"]) [role=radiogroup] label :is(p,div){
+  padding:0!important;margin:0!important;color:inherit!important;font-weight:600;font-size:14px!important;line-height:1.45!important
+}
+body [data-testid=stApp] :is(.st-key-ix_teacher,[class*="st-key-ix_active_"][class*="view"]) [role=radiogroup] label:hover{background:#ffffffad}
+body [data-testid=stApp] :is(.st-key-ix_teacher,[class*="st-key-ix_active_"][class*="view"]) [role=radiogroup] label:has(input:checked){
+  color:#fffef4;background:#154e40;box-shadow:0 2px 5px #12382914
+}
+body [data-testid=stApp] .st-key-interior_review .st-key-ix_teacher [role=radiogroup]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 1.45fr repeat(5,minmax(0,1fr))}
+@media(max-width:1290px){
+  body [data-testid=stApp] .st-key-interior_review .st-key-ix_teacher [role=radiogroup]{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:660px){
+  body [data-testid=stApp] :is(.st-key-interior_review .st-key-ix_teacher,[class*="st-key-ix_active_"][class*="view"]) [role=radiogroup]{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
+  body [data-testid=stApp] :is(.st-key-ix_teacher,[class*="st-key-ix_active_"][class*="view"]) [role=radiogroup]>div{grid-column:span 4}
+  body [data-testid=stApp] .st-key-ix_teacher [role=radiogroup]>div:nth-child(-n+4){grid-column:span 3}
+  body [data-testid=stApp] [class*="st-key-ix_active_"][class*="view"] [role=radiogroup]{grid-template-columns:repeat(24,minmax(0,1fr))}
+  body [data-testid=stApp] [class*="st-key-ix_active_"][class*="view"] [role=radiogroup]>div{grid-column:span 7}
+  body [data-testid=stApp] [class*="st-key-ix_active_"][class*="view"] [role=radiogroup]>div:nth-child(2){grid-column:span 10}
+  body [data-testid=stApp] [class*="st-key-ix_active_"][class*="view"] [role=radiogroup]>div:nth-child(n+4){grid-column:span 12}
+  body [data-testid=stApp] :is(.st-key-ix_teacher,[class*="st-key-ix_active_"][class*="view"]) [role=radiogroup] label{min-height:40px;padding:4px!important}
+  body [data-testid=stApp] :is(.st-key-ix_teacher,[class*="st-key-ix_active_"][class*="view"]) [role=radiogroup] label :is(p,div){font-size:13px!important}
+  .st-key-interior_lab [data-volume=lab] .volume-lead{text-wrap:pretty}
+}
+
+/* Catalogue filters, pagination and card stock. */
+body [data-testid=stMainBlockContainer] .st-key-lab_filters{
+  border:1px solid var(--room-rule);background:#fffefa;border-radius:16px;padding:14px 18px 17px
+}
+.ix-folio{display:flex;gap:16px;align-items:center;color:#576958;font-size:14px;font-variant-numeric:tabular-nums}
+.ix-folio strong{font:700 21px/1.4 var(--book-face);color:var(--room-ink)}
+.ix-folio small{font-size:13px;padding-left:15px;border-left:1px solid #d7ded2}
+body [data-testid=stMainBlockContainer] :is([class*=st-key-ix_specimen_],[class*=st-key-ix_reading_],[class*=st-key-ix_study_],[class*=st-key-ix_evidence_]){
+  background:var(--room-page);border-radius:17px;border:1px solid var(--room-rule);
+  box-shadow:0 4px 14px #15302306;overflow:visible;gap:10px;
+  padding:16px 18px;min-width:0;transition:border-color .18s,box-shadow .18s
+}
+body [data-testid=stMainBlockContainer] :is([class*=st-key-ix_specimen_],[class*=st-key-ix_reading_],[class*=st-key-ix_study_]):is(:hover,:focus-within){
+  border-color:#91b099;box-shadow:0 5px 20px #17372b0c
+}
+body [data-testid=stMainBlockContainer] [class*=st-key-ix_specimen_]{padding:0 0 11px}
+body [data-testid=stMainBlockContainer] :is([class*=st-key-ix_specimen_],[class*=st-key-ix_reading_],[class*=st-key-ix_study_])>[data-testid=stElementContainer]:has(button){
+  margin-top:auto
+}
+body [data-testid=stMainBlockContainer] [class*=st-key-ix_specimen_] .stButton{padding:0 14px}
+body [data-testid=stApp] :is(.st-key-interior_lab,.st-key-interior_review) :is([class*=st-key-ix_specimen_],[class*=st-key-ix_reading_],[class*=st-key-ix_study_]) .stButton button[kind=secondary]{
+  border:1px solid #e3eade!important;background:#eef3ea!important;color:#17513e!important;border-radius:10px!important
+}
+body [data-testid=stApp] :is(.st-key-interior_lab,.st-key-interior_review) :is([class*=st-key-ix_specimen_],[class*=st-key-ix_reading_],[class*=st-key-ix_study_]) .stButton button[kind=secondary]:hover{
+  background:#164f40!important;color:#fffefa!important;border-color:#164f40!important
+}
+body [data-testid=stApp] :is([class*=st-key-ix_specimen_],[class*=st-key-ix_reading_],[class*=st-key-ix_study_]) .stButton button p{font-weight:600;letter-spacing:.035em;color:inherit!important}
+body [class*=st-key-ix_reading_] .arc-title,body [class*=st-key-ix_study_] .ix-name,
+body [class*=st-key-ix_specimen_] .ix-name,body [class*=st-key-ix_evidence_] .ix-name{
+  font:700 clamp(18px,1.45vw,22px)/1.48 var(--book-face);margin:0 0 6px;color:#103c32
+}
+body [class*=st-key-ix_reading_] .arc-meta{color:#7d5e2b;font-size:13px;margin-bottom:10px}
+body [class*=st-key-ix_reading_] .nt-note{font-size:13px;border-top:1px solid #e5e6d9;padding-top:10px;margin-top:10px}
+body [class*=st-key-ix_reading_] .arc-card{min-height:0}
+body [class*=st-key-ix_specimen_] .ix-lesson{padding:0;min-height:0}
+.ix-观察{--tint:#dcece9;--tint-lite:#eef4ec;--accent:#23504b}
+.ix-建模{--tint:#f3debd;--tint-lite:#f8f0db;--accent:#744a27}
+.ix-对照{--tint:#dce8c4;--tint-lite:#eff1db;--accent:#416134}
+.ix-调查{--tint:#e8e8c5;--tint-lite:#f7f3dc;--accent:#5e5e29}
+.ix-评议{--tint:#eed9cd;--tint-lite:#f8efe7;--accent:#7a4731}
+.ix-plate,.ix-front,.ix-study{display:flex;position:relative;align-items:center;justify-content:space-between;isolation:isolate;overflow:hidden}
+.ix-front,.ix-plate{background:linear-gradient(115deg,var(--tint-lite),var(--tint));color:var(--accent)}
+.ix-plate{min-height:96px;padding:0 6px 0 18px;border-radius:16px 16px 0 0}
+.ix-plate strong{font:italic 600 24px/1.2 Georgia,serif;letter-spacing:.02em}
+.ix-plate span{display:block;font-size:13px;font-weight:600;line-height:1.45;margin-top:5px}
+.ix-print{display:block;height:auto;object-fit:contain;max-width:100%;min-width:0;filter:drop-shadow(0 4px 4px #16342715)}
+.ix-plate img.ix-print{width:48%;max-height:94px;max-width:165px}
+.ix-plate:before,.ix-front:before{
+  content:"";position:absolute;z-index:-1;display:block;width:36%;max-width:128px;aspect-ratio:1;right:7%;top:51%;transform:translateY(-50%);
+  background:#fffef754;border:1px solid #fffcdf94;border-radius:50%;box-shadow:0 0 0 7px #fffdf019,0 0 0 8px #fffdf056,0 0 0 20px #fffdf012,0 0 0 21px #fffcfd3b
+}
+.ix-copy{padding:15px 17px 0}
+body .ix-copy .ix-muted{line-height:1.7;font-size:14px;color:#4b6256}
+.ix-labels{display:flex;flex-wrap:wrap;gap:8px;padding:10px 17px 0}
+.ix-labels span{color:#795724;background:#f6efdf;border:1px solid #f1e5c9;letter-spacing:.025em;font-size:12px;padding:2px 6px;border-radius:5px}
+.ix-study{gap:10px;min-height:105px}
+.ix-study img.ix-print{width:29%;max-width:148px}
+.ix-study .ix-stamp,.ix-front .ix-stamp{font-size:13px;color:#67562f;font-weight:600;line-height:1.5;margin-bottom:9px}
+
+/* The same illustration identifies an opened lesson. */
+.ix-front{padding:18px 3%;gap:18px;border-radius:20px;min-height:154px}
+.ix-front:before{right:5%;max-width:185px}
+.ix-front .ix-stamp{color:var(--accent);letter-spacing:.08em}
+.ix-front img.ix-print{width:24%;max-width:222px;max-height:137px}
+.ix-head{font:700 clamp(23px,2vw,32px)/1.42 var(--book-face);color:var(--room-ink);margin-bottom:7px;text-wrap:pretty}
+.ix-question{font-size:16px;line-height:1.7;color:#334f3f}
+body .st-key-interior_lab [data-testid=stForm] [role=radiogroup] label{
+  display:flex;align-items:center;gap:7px;border:1px solid #dfe6dc;background:white;border-radius:12px;
+  margin:0 0 5px;padding:10px 15px;min-height:44px;cursor:pointer
+}
+body .st-key-interior_lab [data-testid=stForm] [role=radiogroup] label:has(input:checked){background:#e8f2e8;border-color:#418067;color:#134331}
+body .st-key-interior_lab [data-testid=stForm] [role=radiogroup] label:hover{border-color:#86a993}
+body [data-testid=stApp] .st-key-ix_instrument{background:#fffefa;padding:20px;border:1px solid var(--room-rule);border-radius:18px}
+body [class*=st-key-ix_evidence_] .ix-exhibit{font-weight:600;color:#845c21;letter-spacing:.075em;margin:0 0 9px}
+body [class*=st-key-interior_] .ix-record{background:#edf2e9;border-radius:3px 13px 13px 3px;border-left:3px solid #63917b;color:#1e493c;line-height:1.8;padding:14px 18px;margin-bottom:0}
+body [class*=st-key-interior_] .ix-bars{background:#f4f5ee}
+body [class*=st-key-interior_] .ix-line i{background:#266d5a}
+body [class*=st-key-interior_] .ix-line:nth-child(2n) i{background:#b67f39}
+
+/* Report overview and the linked anonymous marking desk. */
+body .st-key-interior_review .ix-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(128px,18%),1fr));gap:0;padding:16px 0;background:var(--room-page);border-radius:16px;border:1px solid var(--room-rule);margin:0}
+body .st-key-interior_review .ix-strip>span{min-width:0;background:transparent;border-radius:0;border-right:1px solid #e7e9dd;padding:4px 15px;color:#4e6255}
+body .st-key-interior_review .ix-strip>span:last-child{border:0}
+body .st-key-interior_review .ix-strip b{font:700 28px/1.25 Georgia,serif;color:#144c3e;margin-bottom:4px}
+.ix-probe-title{display:flex;align-items:baseline;gap:12px;color:#173f34;font:700 clamp(19px,1.7vw,26px)/1.5 var(--book-face)}
+.ix-probe-title span{font:italic 600 21px/1.3 Georgia,serif;color:#91652d;white-space:nowrap;flex:none}
+.ix-rubric-title{display:flex;align-items:center;gap:12px;color:#805923;font-size:14px;font-weight:650;letter-spacing:.07em}
+.ix-rubric-title:after{content:"";flex:1;height:1px;background:#e5dfcd}
+body [data-testid=stMainBlockContainer] .st-key-ix_probe_reading,
+body [data-testid=stMainBlockContainer] .st-key-ix_probe_marks{gap:11px}
+body .st-key-ix_probe_reading [data-testid=stMarkdownContainer] p{color:#344b3d;line-height:1.8}
+body .st-key-ix_probe_reading [data-testid=stMarkdownContainer] p strong{color:#133e34}
+body [class*=st-key-interior_] .st-key-ix_probe_reading .ix-record{font-size:16px;background:linear-gradient(135deg,#f5eedc,#faf5e9);border-color:#c29855;color:#493f2e}
+body [data-testid=stApp] .st-key-ix_probe_marks [data-testid=stWidgetLabel] p{color:#173f34;font-size:16px;font-weight:650}
+body [data-testid=stApp] .st-key-ix_probe_marks [data-testid=stCaptionContainer] p{color:#495f54!important;font-size:14px}
+body [data-testid=stApp] .st-key-ix_probe_marks [role=radiogroup]{gap:7px}
+body [data-testid=stApp] .st-key-ix_probe_marks [role=radiogroup] label{border:1px solid #dbe5db;border-radius:10px;margin:0;padding:6px 14px;min-height:39px;color:#355e50;background:#fff;cursor:pointer}
+body [data-testid=stApp] .st-key-ix_probe_marks [role=radiogroup] label:has(input:checked){border-color:#52866d;background:#e6f1e9}
+@media(min-width:861px){
+  body .st-key-ix_probe_reading{padding-right:8px}
+  body .st-key-ix_probe_marks{border-left:1px solid #e1e6dc;padding-left:26px}
+}
+@media(max-width:740px){
+  body [data-testid=stMainBlockContainer] .st-key-lab_filters{padding:11px 12px}
+  body [data-testid=stApp] [data-testid=stMainBlockContainer] .st-key-ix_pagination [data-testid=stHorizontalBlock]{
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(117px,40%)!important;gap:10px!important;align-items:center!important
+  }
+  .ix-folio{gap:8px;flex-wrap:wrap;font-size:13px}.ix-folio strong{font-size:18px}.ix-folio small{display:none}
+  .ix-plate{min-height:82px}.ix-plate img.ix-print{max-height:80px}
+  .ix-study img.ix-print{max-width:105px}
+  .ix-front{padding:16px;display:block}.ix-front:before{width:82px;right:14px;top:48px}
+  .ix-front .ix-stamp{letter-spacing:0;font-size:12px;padding-right:72px}
+  .ix-front img.ix-print{position:absolute;top:18px;right:5px;width:97px}
+  .ix-head{padding-right:81px;font-size:21px;min-height:47px}
+  .ix-question{font-size:15px}
+  body .st-key-interior_review .ix-strip{grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0;row-gap:10px}
+  body .st-key-interior_review .ix-strip>span{padding:3px 10px;font-size:12px}
+  body .st-key-interior_review .ix-strip>span:nth-child(3n){border:none}
+  body .st-key-interior_review .ix-strip b{font-size:22px}
+  body .st-key-interior_lab [data-testid=stForm] [role=radiogroup] label{padding:9px;gap:4px}
+  body [data-testid=stApp] .st-key-ix_probe_marks [role=radiogroup] label{padding:6px 8px;min-height:44px}
+  body [data-testid=stApp] .st-key-ix_instrument{padding:14px}
+}

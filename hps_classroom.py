@@ -16,21 +16,36 @@ def genotype_square(mother, father):
     from hps_models import gametes
     p=gametes(mother);q=gametes(father)
     def pair(a,b):return ''.join(sorted((a,b),key=lambda x:(x=='a',x)))
-    st.table({'父本 '+q[0]:[pair(a,q[0]) for a in p],
-              '父本 '+q[1]:[pair(a,q[1]) for a in p]})
+    # gametes() validates every allele before it is used in this table.
+    head=''.join(f'<th scope="col">父本 {b}</th>' for b in q)
+    rows=''.join(f'<tr><th scope="row">母本 {a}</th>'
+                 +''.join(f'<td>{pair(a,b)}</td>' for b in q)+'</tr>' for a in p)
+    st.html('<table class="rd-square"><thead><tr><th>配子组合</th>'+head+
+            '</tr></thead><tbody>'+rows+'</tbody></table>')
 
 
 def visual_stems():
-    # Simple original schematic; generated locally rather than third-party diagrams.
-    content='''<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="180" viewBox="0 0 680 180" role="img" aria-label="高茎和矮茎豌豆杂交示意">
- <rect x="4" y="5" width="672" height="168" rx="16" fill="#f3f9f5" stroke="#d6e7db"/>
- <g stroke="#267951" stroke-linecap="round"><path d="M118 142V48" stroke-width="5"/><path d="M118 97Q80 73 72 87" stroke-width="3" fill="none"/><path d="M118 77Q157 54 170 72" stroke-width="3" fill="none"/><path d="M421 142V96" stroke-width="5"/><path d="M421 123Q398 109 386 120" stroke-width="3" fill="none"/></g>
- <g fill="#57a873"><ellipse cx="69" cy="85" rx="18" ry="10" transform="rotate(25 69 85)"/><ellipse cx="169" cy="68" rx="19" ry="10" transform="rotate(-22 169 68)"/><ellipse cx="386" cy="120" rx="14" ry="8" transform="rotate(16 386 120)"/></g>
- <g fill="#278654"><circle cx="118" cy="47" r="7"/><circle cx="421" cy="94" r="7"/></g>
- <g font-family="Arial,'Microsoft Yahei',sans-serif" font-size="17" fill="#1d4c3b"><text x="95" y="163">高茎 AA</text><text x="294" y="100" font-size="30">×</text><text x="394" y="163">矮茎 aa</text><text x="537" y="94" font-size="18">F₁: Aa</text></g>
- <g stroke="#8faa96" stroke-width="3"><path d="M512 100h25"/></g>
- </svg>'''
-    st.components.v1.html(content,height=194)
+    """The same cross, with scalable plants and live labels at every width."""
+    def stem(short):
+        def leaf(y,side,size):
+            return f'''<g transform="translate(60 {y}) scale({side*size} {size})">
+              <path d="M0 0Q8 -11 15 -11" fill="none" stroke="#507e45" stroke-width="2"/>
+              <path d="M10 -10Q19 -33 52 -27Q39 2 10 -10Z" fill="#43804b"/>
+              <path d="M10 -10Q19 -33 52 -27Q30 -24 10 -10Z" fill="#87a752"/>
+              <path d="M8 -9Q21 -17 46 -25M19 -15L24 -23M24 -17L35 -13M29 -20L34 -26"
+                    fill="none" stroke="#d7db91" stroke-width="1.1"/></g>'''
+        top=95 if short else 38
+        leaves=leaf(125,1,.84)+leaf(111,-1,.95)
+        if not short: leaves+=leaf(86,1,1)+leaf(65,-1,.77)+leaf(47,1,.6)
+        return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 153" aria-hidden="true">
+            <ellipse cx="60" cy="144" rx="40" ry="5" fill="#b9985829"/>
+            <path d="M60 144Q57 128 60 108T60 {top}q2 -18 -10 -17c-14 0 -5 16 0 8"
+                  stroke="#4f7d46" fill="none" stroke-linecap="round" stroke-width="2.8"/>
+            {leaves}<path d="M29 144h62" stroke="#a18752" stroke-width="1.6"/></svg>'''
+    tall=stem(False)
+    st.html('<div class="rd-stems"><div>'+tall+'<b>高茎 AA</b></div><i>×</i>'
+            '<div>'+stem(True)+'<b>矮茎 aa</b></div><i>→</i>'
+            '<div>'+tall+'<b>F₁　Aa</b></div></div>')
 
 
 def chromosome_visual(stage):
@@ -66,10 +81,10 @@ def chromosome_visual(stage):
                 cells.append(f'<rect x="{xx-w/2:.1f}" y="54" width="{w}" height="101" rx="8" fill="none" stroke="#e9aa3c" stroke-width="2" stroke-dasharray="5,4"/>')
         if sid=='MI':
             cells.append(f'<path d="M{cx-10:.1f},103 H{cx-28:.1f} M{cx-18:.1f},96 L{cx-28:.1f},103 L{cx-18:.1f},110 M{cx+10:.1f},103 H{cx+28:.1f} M{cx+18:.1f},96 L{cx+28:.1f},103 L{cx+18:.1f},110" stroke="#669a7c" fill="none" stroke-width="2.5"/>')
-        tag=f'Gamete {ci+1}' if sid=='GAMETES' else f'Cell {ci+1}' if n_cells>=2 else 'Cell'
-        cells.append(f'<text x="{cx:.1f}" y="204" fill="#315f4e" text-anchor="middle" font-family="Arial,sans-serif" font-size="13">{tag}</text>')
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 215" width="100%" height="215" role="img" aria-label="Simplified chromosome stage">'
-            '<rect width="700" height="215" fill="#ffffff"/>' + ''.join(cells)+'</svg>')
+        tag=f'配子 {ci+1}' if sid=='GAMETES' else f'细胞 {ci+1}' if n_cells>=2 else '细胞'
+        cells.append(f'<text x="{cx:.1f}" y="211" fill="#315f4e" text-anchor="middle" font-size="22">{tag}</text>')
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 224" width="100%" role="img" '
+            'aria-label="当前阶段的染色体简图">' + ''.join(cells)+'</svg>')
 
 
 def change_lesson_step(key, delta, length):
@@ -80,8 +95,8 @@ def change_lesson_step(key, delta, length):
 
 def show_lesson_text(lesson):
     """Read one substantial lesson section at a time, not a two-sentence note."""
-    st.markdown('### 本节课要解决什么问题？')
-    st.info(lesson['problem'])
+    from inquiry.interior import note, section
+    note('本课问题',lesson['problem'])
     with st.expander('学习目标与必要的前置知识'):
         for goal in lesson['goals']:
             st.markdown('• '+goal)
@@ -91,8 +106,9 @@ def show_lesson_text(lesson):
     step=st.selectbox('课程内容',range(len(headings)),format_func=lambda x:headings[x],key=key)
     st.progress((step+1)/len(headings),text=f'正在学习第 {step+1} / {len(headings)} 个知识环节')
     title,body=lesson['sections'][step]
-    st.markdown('## '+title)
-    st.markdown(body)
+    with st.container(key='reading_excerpt'):
+        section(f'{step+1:02d}',title)
+        st.markdown(body)
     if lesson['id']=='B2-S01' and step in (0,1,2):
         visual_stems()
     if step==len(headings)-1:
@@ -113,11 +129,12 @@ def show_lesson_text(lesson):
 
 
 def mendel_lab(student):
+    from inquiry.interior import section
     course='B2-S01';prefix=f'mendel_{student}'
     def discard_observations():
         for part in ('_f2','_testresult','_reason','_note'):
             st.session_state.pop(prefix+part,None)
-    st.markdown('#### 虚拟实验 · 豌豆杂交与测交')
+    section('01','豌豆杂交与测交','虚拟实验')
     st.write('选择亲本、完成授粉操作，**先预测，再取样观察**。你可以重做实验，比较不同样本量的结果。')
     with st.expander('亲本选择和人工授粉',expanded=True):
         with st.form(prefix+'_pollination'):
@@ -142,7 +159,7 @@ def mendel_lab(student):
             else:st.warning('检查：两个亲本应为相反性状的纯合体，并在花药成熟前去雄，套袋隔离、再人工授粉。')
     if not st.session_state.get(prefix+'_pollination_ok'):
         st.info('先完成上面的亲本选择与人工授粉。');return
-    st.markdown('#### 观察F₁并提出假设')
+    section('02','观察 F₁ 并提出假设')
     st.write('AA×aa → F₁全为Aa，表现高茎。为什么矮茎没有表现？')
     with st.form(prefix+'_predict'):
         hypothesis=st.radio('关于F₁的合理假说',[
@@ -161,7 +178,7 @@ def mendel_lab(student):
         st.session_state[prefix+'_predicted']=predicted
         st.success('预测已经保存，可以运行F₂实验。') if sound else st.warning('预测已保存。先观察结果，再对照配子组合检查自己的解释。')
     if not st.session_state.get(prefix+'_f1_done'):return
-    st.markdown('#### F₁自交：从配子到后代')
+    section('03','F₁ 自交与后代观察')
     genotype_square('Aa','Aa')
     with st.form(prefix+'_cross'):
         n=st.select_slider('观察多少株F₂？',[16,64,256,1024],value=64,key=prefix+'_n')
@@ -180,10 +197,9 @@ def mendel_lab(student):
         import pandas as pd
         chart=pd.DataFrame({'观察数量':[f2['phenotypes']['高茎'],f2['phenotypes']['矮茎']],
                       '理论期望':[f2['n']*.75,f2['n']*.25]},index=['高茎','矮茎'])
-        st.bar_chart(chart,height=220)
+        st.bar_chart(chart,height=220,color=['#175f4e','#c0893b'],stack=False)
         st.write(f'理论预测高:矮=3:1，观察到 {f2["phenotypes"]["高茎"]}:{f2["phenotypes"]["矮茎"]}。有限样本不必精确符合理论比。')
-    st.divider()
-    st.markdown('#### 设计测交，检验配子假说')
+    section('04','设计测交，检验配子假说')
     with st.form(prefix+'_testcross'):
         target=st.selectbox('F₁ Aa应该与谁测交？',['aa','Aa','AA'],index=None,key=prefix+'_target')
         prediction=st.radio('你预期的测交表现型比例是？',['1:1','3:1','全部高茎'],index=None,key=prefix+'_testprediction')
@@ -231,8 +247,9 @@ def mendel_lab(student):
 
 
 def meiosis_lab(student):
+    from inquiry.interior import section
     prefix=f'meiosis_{student}';course='B2-S03'
-    st.markdown('#### 染色体操作台')
+    section('§','染色体操作台','减数分裂推演')
     st.write('从一个**2n=4的简化细胞**开始，逐步判断染色体发生了什么变化。选错时会告诉你原因；正确完成后进入下一阶段。')
     progress=st.session_state.get(prefix+'_progress',0)
     if progress>=len(MEIOSIS_STAGES):
@@ -242,7 +259,7 @@ def meiosis_lab(student):
         return
     stage=MEIOSIS_STAGES[progress]
     st.progress(min(1,(progress+1)/len(MEIOSIS_STAGES)),text=f'{progress+1}/{len(MEIOSIS_STAGES)} · {stage["title"]}')
-    st.components.v1.html(chromosome_visual(stage),height=225)
+    st.html('<div class="rd-cells">'+chromosome_visual(stage)+'</div>')
     a,b,c=st.columns(3)
     a.metric('每细胞染色体',stage['count'][0]);b.metric('每细胞DNA分子',stage['count'][1]);c.metric('连接状态的姐妹染色单体',stage['count'][2])
     with st.form(prefix+'_phase_'+stage['id']):
@@ -318,13 +335,13 @@ def flagship_report(student,slug):
 
 
 def render_flagship(student):
+    from inquiry.interior import section
     selections={'mendel':'孟德尔：豌豆杂交与分离定律','meiosis':'减数分裂：染色体推演'}
-    slug=st.selectbox('选择课程样板',list(selections),format_func=lambda x:selections[x],key='flag_course_'+student)
+    slug=st.selectbox('选择精讲课',list(selections),format_func=lambda x:selections[x],key='flag_course_'+student)
     lesson=LESSONS[slug]
-    st.header(lesson['title'])
+    section('§',lesson['title'])
     st.caption(lesson['chapter']+' · '+lesson['subtitle'])
     page=st.radio('学习步骤',['系统讲解','动手探究','章节检测','我的学习报告'],horizontal=True,key='flag_page_'+student)
-    st.divider()
     if page=='系统讲解':show_lesson_text(lesson)
     elif page=='动手探究':mendel_lab(student) if slug=='mendel' else meiosis_lab(student)
     elif page=='章节检测':flagship_quiz(student,slug)

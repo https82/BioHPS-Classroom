@@ -12,6 +12,7 @@ from . import probe_stats as stats
 from .practice import FOCUS, recommendation
 from .probe_kit import kit, EXAMPLES, DISCUSSION, TARGETS
 from .present import e
+from .interior import cover
 from .workbook import LESSONS, workbook
 
 S = st.session_state
@@ -126,34 +127,47 @@ def _materials(code, key, cases=None):
 
 
 def _criteria(case, item):
-    st.write(case['context'])
-    st.write(case['question'])
-    if item['text'] is None:
-        st.caption('请对照同卷号的纸面原答，无需转录学生文字。')
-    else:
-        _note(item['text'])
+    reading, rubric = st.columns([1.05, 1], gap='medium')
+    with reading:
+        with st.container(key='ix_probe_reading'):
+            st.html('<div class="ix-rubric-title">试题材料</div>')
+            st.write(case['context'])
+            st.write('**'+case['question']+'**')
+            st.html('<div class="ix-rubric-title">学生原答</div>')
+            if item['text'] is None:
+                st.caption('请对照同卷号的纸面原答，无需转录学生文字。')
+            else:
+                _note(item['text'])
     marks = []
-    for i, (label, check) in enumerate(zip(p.DIMENSIONS, case['checks'])):
-        prior = item['marks']
-        selected = st.radio(label + '判断', OPTIONS, horizontal=True,
-                            index=None if prior is None else int(not prior[i]))
-        st.caption(check)
-        marks.append(None if selected is None else selected == OPTIONS[0])
+    with rubric:
+        with st.container(key='ix_probe_marks'):
+            st.html('<div class="ix-rubric-title">逐项判断</div>')
+            for i, (label, check) in enumerate(zip(p.DIMENSIONS, case['checks'])):
+                prior = item['marks']
+                selected = st.radio(label + '判断', OPTIONS, horizontal=True,
+                                    index=None if prior is None else int(not prior[i]))
+                st.caption(check)
+                marks.append(None if selected is None else selected == OPTIONS[0])
     return marks
 
 
 def _demo():
     """Only marks entered by the person trying the example are counted."""
-    st.caption('选择一课，先评两份虚构回答，再揭晓顺序。切换课题时保留已保存的判断，仅限当前会话。')
-    code = st.selectbox('选择试评和下载的课题', list(TARGETS), format_func=_title, key='pb_demo_course')
-    _materials(code, 'pb_sample_' + code)
-    st.markdown('#### ' + code + '　' + TARGETS[code])
+    with st.container(key='ix_probe_index'):
+        choose, printouts = st.columns([1.16,1])
+        with choose:
+            code = st.selectbox('选择试评和下载的课题', list(TARGETS), format_func=_title, key='pb_demo_course',
+                                label_visibility='collapsed')
+        with printouts:
+            _materials(code, 'pb_sample_' + code)
     texts = EXAMPLES[code]
     track = 'pb_demo_marks_' + code
     saved = S.setdefault(track, {})
+    st.markdown('<div class="ix-probe-title" role="heading" aria-level="2"><span>'+e(code)+'</span>'+
+                e(TARGETS[code])+'</div>', unsafe_allow_html=True)
     if len(saved) < 2:
         form = next(f for f in texts if f not in saved)
-        st.caption(f'虚构答卷 {len(saved)+1} / 2　·　{form} 卷　·　接受其他合理表达')
+        st.caption(f'虚构答卷 {len(saved)+1} / 2　·　{form} 卷　·　接受其他合理表达。切换课题保留已保存的判断，仅限当前会话。')
         with st.form('pb_demo_' + code + form):
             marks = _criteria(p.PROBES[code][form], dict(text=texts[form], marks=None))
             if st.form_submit_button('保留本份判断', type='primary'):
@@ -359,8 +373,9 @@ def _results(run, roster, reports):
 
 
 def teacher_panel(roster, reports, *, demo):
-    st.markdown('#### 隔日独立作答')
-    st.caption('先独立解释，再完成课堂探究。教学结束至少 24 小时后换一道题，看看学生怎样独立使用证据。')
+    cover('review', '换道题，还会解释吗？' if demo else '隔日独立作答',
+          '课后至少 24 小时再换题。先评两份虚构答卷，再看作答顺序。' if demo else '先独立解释，再完成课堂探究。教学结束至少 24 小时后换一道题。',
+          '隔日独立作答 · 教师试评' if demo else '实验教学 · 独立作答')
     if demo:
         _demo()
         return

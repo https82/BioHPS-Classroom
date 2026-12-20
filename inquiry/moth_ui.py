@@ -256,15 +256,33 @@ def run():
             with st.container(width='content'):
                 st.html(stamp())
             st.button('返回平台', key=key+'leave', on_click=_leave)
-        st.html('<div style="color:#145042;font-size:13px;font-weight:650;letter-spacing:.11em">屏幕模拟　 /　 '+('观察回放' if data else '保护色')+'</div>'
-                '<h1 style="font-size:clamp(26px,3.4vw,40px);font-weight:800;line-height:1.35;margin:5px 0;padding:0;color:#113b33">林间寻蛾</h1>')
+        st.html('''<style>
+          .st-key-moth_view .field-heading{display:flex;align-items:center;gap:22px;margin:6px 0 3px;padding:18px 0 9px;border-top:1px solid #d7e2d6;color:#133c32}
+          .field-heading .field-caption{display:flex;gap:10px;align-items:center;font-size:12px;color:#825424;font-weight:650;letter-spacing:.1em}
+          .field-caption:before{content:"";width:28px;height:1px;background:currentColor}
+          .field-heading .field-title{font:700 clamp(26px,3vw,38px)/1.36 var(--folio-serif,serif);margin-top:4px;letter-spacing:.04em}
+          .field-deck{border-left:1px solid #d3ded2;margin-left:16px;padding:7px 0 7px 30px;font-size:15px;line-height:1.85}
+          .field-heading .field-code{margin-left:auto;color:#946331;font:italic 19px Georgia,serif}
+          .st-key-moth_view [data-testid=stCaptionContainer]{color:#49675c;opacity:1}
+          .st-key-moth_view h4{font-family:var(--folio-serif,serif)}
+          @media(max-width:740px){
+            .st-key-moth_view .field-heading{display:block;margin:0;padding:12px 0 0}
+            .field-heading .field-code{display:none}
+            .field-deck{padding:5px 0 0;font-size:14px;border:0;margin:0;line-height:1.65}
+          }
+        </style>''')
+        deck = ('对照两轮记录，看看你先找到了哪些颜色的纸蛾。' if data else
+                '每张树皮上藏着 8 只浅蛾、8 只深蛾。换一种底色，你会先看到谁？')
+        st.html('<div class="field-heading"><div><div class="field-caption">屏幕模拟　/　'+
+                ('观察回放' if data else '保护色')+'</div>'+
+                '<div class="field-title" role="heading" aria-level="1">林间寻蛾</div></div>'+
+                '<div class="field-deck">'+deck+'</div><div class="field-code">J46　/　H18</div></div>')
         if data:
             results(data, key+str(data['seed']), True)
             st.button('换道题，试评两份虚构答卷　→', key=key+'review', on_click=_trial_review)
             st.button('换一组位置再观察', key=key+'again', on_click=st.session_state.update,
                       args=({key+'seed':randbits(31), key+'result':None},))
         else:
-            st.write('每张树皮上藏着 8 只浅蛾、8 只深蛾。换一种底色，你会先看到谁？')
             play(key)
         st.caption('独立体验只在本页保留，刷新即清空。要交报告，请先进入课程做初判，再从课内开始观察。')
         junior, senior = st.columns(2)

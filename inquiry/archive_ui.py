@@ -142,9 +142,9 @@ def student(sid,stage,route):
         for col,code in zip(st.columns(2),keys[offset:offset+2]):
             c=bank[code]
             row=active.get(code)
-            with col.container(border=True):
+            with col.container(key='ix_reading_'+code,height='stretch'):
                 st.html('<div class="arc-card"><span class="arc-meta">'+e(code+'　/　'+INDEX[code][1])+'</span>'+
-                     '<div class="arc-title">'+e(c['title'])+'</div>'+e(c['scene'])+'</div>'+
+                     '<div class="arc-title" role="heading" aria-level="2">'+e(c['title'])+'</div>'+e(c['scene'])+'</div>'+
                      '<div class="nt-note">'+e(origin(c))+'</div>')
                 st.button(a.STATE[row['phase']]+' · 查看' if row else '打开研读',on_click=_open,args=(route,code),
                           key=route+'arc_'+code,width='stretch',type='primary' if row and row['phase']=='asked' else 'secondary')
@@ -307,10 +307,11 @@ def _detail(d):
 
 
 def teacher(roster):
+    from .interior import cover
     html(CSS)
     rows=a.classroom(roster)
+    cover('review','核对计算和推理，可以分开看','先看学生怎样读数，再核对他用这些数字说明了什么。','实验教学 · 证据研读')
     st.button('跨课复核　·　对照同一专题的两节课',key='arc_open_bridge',on_click=S.update,args=({'ix_teacher':'跨课复核'},))
-    st.subheader('核对计算和推理，可以分开看')
     submitted=[r for r in rows if r['phase'] in a.VISIBLE]
     html(strip([('已交人数',len({r['student'] for r in submitted})),('已交份数',len(submitted)),
                 ('待追问',sum(r['phase']=='submitted' for r in rows)),('待点评',sum(r['phase']=='replied' for r in rows))]))

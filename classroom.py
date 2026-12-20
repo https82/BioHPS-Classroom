@@ -176,11 +176,15 @@ def main():
     os.environ["BIOHPS_DEMO_DB"] = str(path)
     os.environ["BIOHPS_LOCAL_CLASS"] = "1"
     from inquiry.ui import student, teacher
+    from inquiry.interior import styles
+    st.html("<style>"+styles()+"</style>")
     if sid == "teacher":
-        teacher(roster)
+        with st.container(key="interior_review"):
+            teacher(roster)
     else:
         stage = st.sidebar.radio("学段", ("初中", "高中"),key='class_stage')
-        student(sid, stage)
+        with st.container(key="interior_lab"):
+            student(sid, stage)
 
 
 if __name__ == "__main__":

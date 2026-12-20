@@ -1,5 +1,7 @@
 """Independent student and mentor work areas, joined only by explicit demo evidence/tasks."""
 import random
+from base64 import b64encode
+from html import escape
 
 import streamlit as st
 from question_bank import BANK
@@ -10,6 +12,69 @@ from teaching_exchange import (COURSES,build_evidence,json_text,evidence_markdow
 from collaboration_store import (student_tasks, submit_task_answer, publish_task, task_progress,
     reserve_request, import_task, recheck_choices, publish_recheck, REASON_MAX)
 from service import config_status,provider_name
+
+
+def _totals(rows):
+    return '<div class="fc-totals">' + ''.join(
+        f'<div><span>{escape(label)}</span><b>{int(value)}</b></div>'
+        for label,value in rows) + '</div>'
+
+
+def record_chart(days,info):
+    """Chart only recorded activities. A day without a record has an empty baseline."""
+    peak=max((d['count'] for d in days),default=0) or 1
+    count=sum(d['count'] for d in days)
+    columns=''.join(f'<div><b>{d["count"]}</b><i><span style="height:{100*d["count"]/peak:.2f}%"></span></i>'
+                    f'<small>{escape(d["label"])}</small></div>' for d in days)
+    cards=_totals([('提问',len(info['questions'])),('答题',info['answered']),
+                   ('答对',info['correct']),('待订正',sum(info['needs_review'].values()))])
+    st.html(f'<div class="fc-ledger"><div><div class="fc-kicker">近期记录</div>{cards}'
+            '<div class="fc-foot">最多计 40 次提问和 120 次作答，待订正题已去重。</div></div>'
+            f'<div><div class="fc-kicker">七日活动<span>共 {count} 次</span></div>'
+            f'<div class="fc-week">{columns}</div>'
+            '<div class="fc-foot">含已记录的提问、练习、探究和报告进度。</div></div></div>')
+
+
+def activity_list(rows):
+    items=''.join(f'<div><span>{escape(title)} <small>{escape(ref)}</small></span>'
+                  f'<b class="{"done" if ok else "again"}">{escape(status)}</b></div>'
+                  for title,ref,status,ok in rows)
+    st.html('<div class="fc-list">'+items+'</div>')
+
+
+def question_map(topics):
+    if not topics:
+        # Pencil and folded paper form a small margin illustration for the empty inbox.
+        stationery=('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 86">'
+                '<g stroke="#9baf9c" stroke-width="1.5" stroke-linejoin="round" fill="#dee7db">'
+                '<path d="M24 21 85 10 95 63 34 74Z"/>'
+                '<path fill="#fffdf5" d="M35 10h57v59H35z"/>'
+                '<path d="M46 25h33m-33 9h26m-26 9h32M46 52h12" stroke-linecap="round"/>'
+                '<path d="m70 61 3-11 32-33 8 8-32 33Z" fill="#eccf91" stroke="#8b6b39"/>'
+                '<path d="m73 50 8 8m18-35 8 8" stroke="#8b6b39"/></g></svg>')
+        source=b64encode(stationery.encode()).decode()
+        st.html(f'<div class="fc-empty"><img alt="" src="data:image/svg+xml;base64,{source}">'
+                '<strong>还没有学生提问</strong><span>学生向 AI 提问后，这里会按知识点整理。<br>也可以先布置练习。</span></div>')
+        return
+    ordered=sorted(topics.items(),key=lambda row:-row[1])
+    peak=max(1,ordered[0][1])
+    def rows(items):
+        return ''.join(f'<div><span>{escape(topic)}</span><b>{n} 条</b>'
+                       f'<i><span style="width:{100*n/peak:.2f}%"></span></i></div>' for topic,n in items)
+    st.html(f'<div class="fc-rank"><div class="fc-kicker">按知识点归类<span>共 {len(ordered)} 个知识点</span></div>'+
+            rows(ordered[:4])+'</div>')
+    if len(ordered)>4:
+        with st.expander(f'其余 {len(ordered)-4} 个知识点'):
+            st.html('<div class="fc-rank">'+rows(ordered[4:])+'</div>')
+
+
+def preview_page(plan,index):
+    page=plan['sections'][index]
+    points=''.join(f'<div>{escape(text)}</div>' for text in page['bullets'])
+    st.html(f'<div class="fc-slide"><div class="fc-kicker">{escape(plan["topic"])}'
+            f'<span>{index+1:02d} / {len(plan["sections"]):02d}</span></div>'
+            f'<strong>{escape(page["title"])}</strong>'
+            f'<div class="fc-points">{points or "本页尚未填写要点。"}</div></div>')
 
 
 def _selection(prefix):
@@ -39,9 +104,11 @@ def _publish_notice(added):
 
 
 def render_student_exchange(student):
+    from inquiry.interior import section, note
     tasks=student_tasks(student)
-    st.markdown('### 导师给我的学习任务')
-    if not tasks:st.caption('暂时没有导师发布的专题任务，你可以独立问AI、练习或科学探究。')
+    pending=sum(len(t['answers'])<len(t['card']['question_ids']) for t in tasks)
+    section('01','导师给我的学习任务',f'{pending} 项待完成' if tasks else '')
+    if not tasks:note('还没有专题任务','请等待导师发布，或在下方导入任务卡。')
     for task in tasks:
         card=task['card']
         done=len(task['answers']);total=len(card['question_ids'])
@@ -222,11 +289,19 @@ def _manual_task():
                 st.warning(str(exc))
 
 
-def render_mentor_exchange():
+def render_mentor_tasks():
+    from inquiry.interior import section
+    section('01','任务与复测','按学生查阅作答')
     render_task_reviews()
     _manual_task()
-    with st.expander('师生协同：学情分析、导师备课与课件',expanded=True):
-        st.caption('在当前工作区直接使用'+provider_name()+'分析专题记录。生成后由导师审核、编辑和发布任务。')
+
+
+def render_mentor_exchange(*,with_tasks=True):
+    from inquiry.interior import section, note
+    if with_tasks:render_mentor_tasks()
+    source,editor=st.columns([1,1],gap='medium')
+    with source:
+        section('01','专题记录','仅使用演示资料')
         course=_selection('mentor_exchange')
         limits=st.checkbox('限定记录日期（UTC）',key='mentor_exchange_dates')
         since=until=''
@@ -237,22 +312,28 @@ def render_mentor_exchange():
         try:packet=build_evidence(course,since=since,until=until)
         except ValueError as exc:st.warning(str(exc));return
         counts=packet['summary']
-        st.write(f'演示身份 {counts["participants"]} 个 · 作答 {counts["attempts"]} 次 · 错误 {counts["incorrect_attempts"]} 次 · 探究 {counts["hps_events"]} 次')
-        st.caption('仅统计当前专题和所选日期，提问、作答和探究记录自动进入分析范围。请只使用演示资料。')
+        totals=_totals([('提问',counts['questions']),('作答',counts['attempts']),
+                        ('答错',counts['incorrect_attempts']),('探究',counts['hps_events'])])
+        interval=since+' 至 '+until if limits else '全部日期'
+        st.html(f'<div class="fc-packet"><div class="fc-kicker">{interval}<span>'
+                f'{counts["participants"]} 个演示身份</span></div>{totals}</div>')
         with st.expander('查看本次分析依据'):
             st.json(packet)
         with st.expander('导出学情与备课格式'):
-            cols=st.columns(3)
-            cols[0].download_button('下载专题学情JSON',json_text(packet),file_name='BioHPS_专题学情.json',mime='application/json')
-            cols[1].download_button('下载学情说明',evidence_markdown(packet),file_name='BioHPS_专题学情.md')
-            cols[2].download_button('下载备课JSON格式',json_text(plan_template(packet)),
-                file_name='BioHPS_导师备课格式.json',mime='application/json')
+            st.download_button('下载专题学情JSON',json_text(packet),file_name='BioHPS_专题学情.json',mime='application/json',width='stretch')
+            st.download_button('下载学情说明',evidence_markdown(packet),file_name='BioHPS_专题学情.md',width='stretch')
+            st.download_button('下载备课JSON格式',json_text(plan_template(packet)),
+                file_name='BioHPS_导师备课格式.json',mime='application/json',width='stretch')
+    with editor:
+        section('02','准备初稿','教师审核后发布')
+        st.html('<div class="fc-help">可用 '+escape(provider_name())+' 分析所选时段的专题记录，也可导入已有备课文件。</div>')
         mode=st.radio('备课方式',['网页内生成','选择JSON文件','粘贴JSON内容'],horizontal=True,key='mentor_exchange_mode')
         raw=None
         if mode=='网页内生成':
             state=config_status()
-            if not state['ready']:st.info('请先配置 DeepSeek，或导入已审核的备课文件。')
-            if st.button('依据当前学情生成备课',key='mentor_generate_plan',type='primary',disabled=not state['ready']):
+            if not state['ready']:
+                note('尚未连接 DeepSeek','请先配置模型，或导入已审核的备课文件。')
+            if st.button('依据当前学情生成备课',key='mentor_generate_plan',type='primary',disabled=not state['ready'],width='stretch'):
                 if not reserve_request('teacher','mentor_plan'):st.warning('本小时备课额度已用完，请稍后再试。')
                 else:
                     from mentor_agent import generate_plan
@@ -276,7 +357,8 @@ def render_mentor_exchange():
         elif mode=='粘贴JSON内容':
             text=st.text_area('粘贴完整备课JSON',key='mentor_plan_paste',height=140)
             if text.strip():raw=text
-        if raw is None:return
+    if raw is None:return
+    with st.container(key='fc_mentor_draft'):
         try:plan=validate_plan(raw,packet)
         except (ValueError,UnicodeError) as exc:st.warning('导入未通过：'+str(exc));return
         st.success('课程、证据编号、数据版本与题号已核对。请审核并编辑教学内容。')

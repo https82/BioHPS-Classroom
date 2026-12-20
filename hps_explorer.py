@@ -2,7 +2,9 @@
 
 Every lesson works without an LLM. Student answers are stored as real demo actions.
 """
-from dataclasses import dataclass
+from base64 import b64encode
+from functools import lru_cache
+from html import escape
 
 # Curated authored teaching modules: not verbatim copies of textbooks or biographies.
 HPS_CASES = {
@@ -121,11 +123,122 @@ def assess_case(case_id,choice_idx):
             'selected':case['options'][choice_idx], 'right':case['options'][case['answer']]}
 
 
+@lru_cache(maxsize=1)
+def _microscope():
+    """Decorative brass instrument, drawn in the same scale as the botanical plates."""
+    dial = ''.join(f'<path d="M0 -14 v3" transform="rotate({i})"/>' for i in range(0,360,15))
+    knurl = ''.join(f'<path d="M{i} 11 v6 M{i} 30 v5 M{i} 96 v5"/>'
+                    for i in range(-16,17,2))
+    drawing = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+    <defs>
+      <linearGradient id="brass"><stop stop-color="#76522d"/><stop offset=".14" stop-color="#c38b43"/>
+        <stop offset=".29" stop-color="#f6d38c"/><stop offset=".36" stop-color="#ffeabb"/>
+        <stop offset=".51" stop-color="#e8b356"/><stop offset=".79" stop-color="#99652b"/>
+        <stop offset=".91" stop-color="#704721"/><stop offset="1" stop-color="#e6b86b"/></linearGradient>
+      <linearGradient id="iron"><stop stop-color="#132e2d"/><stop offset=".3" stop-color="#437164"/>
+        <stop offset=".56" stop-color="#20493c"/><stop offset=".83" stop-color="#0d332f"/>
+        <stop offset="1" stop-color="#62836e"/></linearGradient>
+      <radialGradient id="wheel" cx=".4" cy=".32" r=".66"><stop stop-color="#fff2bf"/>
+        <stop offset=".6" stop-color="#d8a254"/><stop offset="1" stop-color="#8d5b27"/></radialGradient>
+    </defs>
+    <ellipse cx="122" cy="219" rx="87" ry="6" fill="#af9861" opacity=".18"/>
+    <g stroke="#493e2b" stroke-width="1.1" stroke-linejoin="round" fill="url(#brass)">
+      <path fill="url(#iron)" d="M48 215 q1 -8 12 -10 l68 -7 h31 l36 9 q7 2 7 9 v3 H48 Z"/>
+      <path d="M49 214 h151 M54 209 h143" fill="none" stroke="#cea765"/>
+      <path fill="url(#iron)" d="M137 204 l5 -36 q6 -23 21 -5 l12 41Z"/>
+      <path d="M145 194 l4 -21 h8 l7 21 Z"/>
+      <path d="M133 201 h44 v5 h-44Z"/>
+      <path fill="url(#iron)" d="M107 72 Q178 37 190 107 Q201 163 150 175 L144 154
+        Q178 146 170 110 Q163 74 123 91 Z"/>
+      <path d="M126 67 Q178 50 188 109 Q197 154 156 169" stroke="#7a9b72" fill="none"/>
+      <path d="M149 153 Q180 142 171 106" stroke="#e5bd78" fill="none"/>
+      <circle cx="153" cy="164" r="13" fill="url(#wheel)"/>
+      <circle cx="153" cy="164" r="8" fill="none"/>
+      <path stroke-width="2" d="M149 168 l8 -8"/>
+      <path fill="url(#iron)" d="M60 146 h97 v7 H60z M91 153 h25 l-4 7 H94z"/>
+      <path d="M59 143 h88 v3 H59z M73 143 v-3 h18 v3z M104 143 v-3 h23 v3z"/>
+      <path d="M144 156 q-2 36 -39 31 l1 -4 q27 1 33 -27Z"/>
+      <g transform="rotate(-25 96 184)"><ellipse cx="96" cy="184" rx="18" ry="6"/>
+        <ellipse cx="96" cy="182" rx="17" ry="4" fill="#a8c5bd"/></g>
+      <g transform="translate(145 10) rotate(22)">
+        <path fill="url(#iron)" d="M-11 6 h22 v11 h-22Z M-15 2 h30 v5 h-30Z"/>
+        <path d="M-11 17h22v24h-22Z M-14 33h28v63h-28Z M-18 29h36v6h-36Z M-18 95h36v7h-36Z"/>
+        <path fill="url(#iron)" d="M-16 10h32v8h-32Z M-15 103 l6 7 H9 l6 -7Z"/>
+        <path d="M-7 110 h14 v15 H-7Z M-9 114 h18 v4 H-9Z"/>
+        <path fill="url(#iron)" d="M-5 125 h10 v4 H-5Z"/>
+        <g stroke="#563d23" stroke-width=".8" opacity=".7">{knurl}</g>
+        <path d="M-14 39h28 M-14 43h28 M-14 89h28 M-14 92h28 M-9 45v42" stroke="#ffda91"/>
+        <rect x="10" y="52" width="15" height="31" rx="3" fill="url(#iron)"/>
+      </g>
+      <g transform="translate(142 81)">
+        <circle r="16" fill="url(#wheel)"/><circle r="14" fill="none"/>
+        <g stroke-width=".9">{dial}</g><circle r="9" fill="url(#wheel)"/>
+        <circle r="4"/><path d="M-2 -2l4 4" stroke-width="1.7"/>
+      </g>
+    </g></svg>'''
+    return '<img alt="" src="data:image/svg+xml;base64,'+b64encode(drawing.encode()).decode()+'">'
+
+
+@lru_cache(maxsize=1)
+def _journal():
+    """An open field journal with a feather pen, separate from the evidence text."""
+    ruled=''.join(f'<path d="M44 {y}q37 -6 68 7 M128 {y+6}q30 -13 68 -6"/>'
+                  for y in range(96,161,8))
+    barbs=''.join(f'<path d="M181 {y}q22 -7 29 -16 M179 {y}l-15 -15"/>'
+                  for y in range(45,119,6))
+    drawing=f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+      <defs>
+        <linearGradient id="leaf"><stop stop-color="#d7b67a"/><stop offset=".15" stop-color="#fff2c9"/>
+          <stop offset=".79" stop-color="#ffedbc"/><stop offset="1" stop-color="#b6915b"/></linearGradient>
+        <linearGradient id="quill" x2=".2" y2="1"><stop stop-color="#6fa889"/>
+          <stop offset=".6" stop-color="#25645b"/><stop offset="1" stop-color="#0e3738"/></linearGradient>
+      </defs>
+      <ellipse cx="116" cy="191" rx="101" ry="8" fill="#73572b" opacity=".16"/>
+      <g transform="rotate(-6 121 131)" stroke="#745434" stroke-linejoin="round">
+        <path d="M17 89Q71 71 121 98Q167 72 222 89V194Q165 178 129 202H111Q69 178 17 194Z" fill="#174c3d"/>
+        <path d="M20 94V190Q76 177 111 199H129Q167 177 219 190V92" fill="none" stroke="#d4b061" stroke-width="2"/>
+        <path d="M28 80Q74 67 120 92Q163 68 212 80L216 186Q162 172 120 197Q83 175 23 186Z" fill="#d3ad6a"/>
+        <path d="M26 181Q83 169 120 193Q163 169 214 181 M26 178Q84 165 120 190Q159 166 214 178" fill="none"/>
+        <path d="M33 69Q82 57 120 85V188Q84 162 26 176Z" fill="url(#leaf)"/>
+        <path d="M207 69Q162 57 120 85V188Q164 162 214 176Z" fill="url(#leaf)"/>
+        <path d="M40 78Q82 70 114 90M126 90Q161 70 200 78" fill="none" stroke-width="1.5"/>
+        <g opacity=".48" fill="none">{ruled}</g>
+        <path d="M120 157V208L125 202L130 206V153Z" fill="#b94f32" stroke="#8b3c28"/>
+        <path d="M121 159V202" stroke="#efaa64"/>
+      </g>
+      <g transform="rotate(26 167 105)">
+        <path d="M175 131Q160 115 161 92L168 98L162 84Q155 44 193 6Q213 37 205 67
+          L199 72L205 71Q208 95 186 113L192 112Q184 127 175 131" fill="url(#quill)" stroke="#174838"/>
+        <path d="M176 131Q190 58 193 7Q159 40 162 83L168 98L161 92Q160 115 176 131Z" fill="#1f5652"/>
+        <g stroke="#e8da90" opacity=".33" stroke-width=".9" fill="none">{barbs}</g>
+        <path d="M150 183Q183 107 193 14Q188 105 150 183Z" fill="#edc57d" stroke="#f1ce81"/>
+        <path d="M151 184L160 165L162 167Z" fill="#664721" stroke="#745434"/>
+      </g></svg>'''
+    return '<img alt="" src="data:image/svg+xml;base64,'+b64encode(drawing.encode()).decode()+'">'
+
+
+def reading_plate(index,total,topic,title,text,artwork='scope',byline=''):
+    """Use a single readable column for body copy, including at phone width."""
+    import streamlit as st
+    from inquiry.flora_art import art
+    if artwork == 'scope':
+        image = _microscope()
+    elif artwork == 'journal':
+        image = _journal()
+    else:
+        image = art(artwork)
+    credit = '<div class="rd-credit">'+escape(byline)+'</div>' if byline else ''
+    st.html(f'<article class="rd-plate"><div class="rd-kicker">'
+            f'<span>{index:02d} / {total:02d}</span>{escape(topic)}</div>'
+            f'<div class="rd-topic" role="heading" aria-level="2">{escape(title)}</div>'
+            f'{credit}<div class="rd-text">{escape(text)}</div>'
+            f'<div class="rd-figure" aria-hidden="true">{image}</div></article>')
+
+
 def render_explorer(student,stage,navigate_to_ai):
     import streamlit as st
     from demo_store import add_story_attempt
-    st.subheader('跟着科学家探索')
-    st.write('从一个真实的科学问题出发，了解不同证据怎样改变人们的认识，然后亲自作出判断。')
+    from inquiry.interior import section, note
     cases=available_cases(stage)
     ids=list(cases)
     suggested='mendel' if stage=='高中' else 'pasteur'
@@ -133,24 +246,18 @@ def render_explorer(student,stage,navigate_to_ai):
                      index=ids.index(suggested) if suggested in ids else 0,
                      format_func=lambda k:cases[k]['title'],key=f'story_{student}_{stage}')
     item=cases[slug]
-    st.divider()
-    st.markdown('### '+item['title'])
-    st.caption('相关科学家：'+item['scientist']+' · '+item['module'])
-    st.info(item['driving'])
-    left,right=st.columns(2)
-    with left:
-        with st.container(border=True):
-            st.markdown('**研究起点**')
-            st.write(item['scene'])
-    with right:
-        with st.container(border=True):
-            st.markdown('**关键实验与证据**')
-            st.write(item['evidence'])
+    art={'photosynthesis':'cutting','ecology':'fern','cell':'scope'}.get(slug,'journal')
+    reading_plate(ids.index(slug)+1,len(ids),item['module'],item['title'],item['driving'],
+                  art,item['scientist'])
+    st.html('<div class="rd-evidence">'+''.join(
+        f'<div><strong><i>{label}</i>{escape(title)}</strong>{escape(item[field])}</div>'
+        for label,title,field in [('01','研究起点','scene'),('02','关键实验与证据','evidence')])
+        +'</div>')
     with st.expander('我能从中学到什么科学方法？',expanded=True):
         st.write(item['reasoning'])
     with st.expander('科学发展与社会的联系'):
         st.write(item['social'])
-    st.markdown('#### 轮到你判断证据')
+    section('03','轮到你判断证据','独立作答')
     with st.form(f'story_form_{student}_{slug}'):
         st.write(item['q'])
         chosen=st.radio('选择最合理的解释',item['options'],index=None,key=f'story_answer_{student}_{slug}')
@@ -167,8 +274,8 @@ def render_explorer(student,stage,navigate_to_ai):
     if result:
         if result['correct']:st.success('你的证据判断是合理的。')
         else:st.warning('这个解释还有问题，再对照实验条件想一想。')
-        st.write('**关键解释：**'+result['feedback'])
-        if not result['correct']:st.write('**更有力的解释：**'+result['right'])
-        st.write('**提醒：**'+item['misconception'])
+        note('关键解释',result['feedback'])
+        if not result['correct']:note('更有力的解释',result['right'])
+        note('容易混淆',item['misconception'])
     st.button('继续问AI：关于这项发现我还有疑问',key=f'story_ai_{student}_{slug}',
               on_click=navigate_to_ai,args=('AI学习助手',f'我正在学习「{item["title"]}」。请讲清楚研究者怎样通过证据得出结论，再回答我的问题。'))

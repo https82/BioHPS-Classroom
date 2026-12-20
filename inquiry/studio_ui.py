@@ -6,7 +6,7 @@ import streamlit as st
 from . import studio as lab
 from .studio_book import diagram
 from .catalog import lessons
-from .present import strip
+from .present import strip, illustration
 
 
 def _quote(text):
@@ -22,11 +22,12 @@ def _open(route, code):
 
 def directory(stage,route,rows):
     from .studio_book import book
+    from .interior import cover
     bank=lab.cases()
     listing={k:v for k,v in sorted(bank.items()) if lessons()[k].stage==stage}
-    st.subheader('两种解释，你会怎样检验？')
-    st.caption(f'本学段 {len(listing)} 个课题。先独立判断，再读科学资料、排两组条件、比较三次读数。'
-               '所有数值均为虚构教学数据。请先保存主报告草稿，再切换到研究页。')
+    cover('lab','两种解释，你会怎样检验？','先独立判断，再读科学资料、排两组条件、比较三次读数。',
+          f'{stage}生物 · 自主研究 · {len(listing)} 个课题')
+    st.caption('所有数值均为虚构教学数据。请先保存主报告草稿，再切换到研究页。')
     st.download_button('下载全部研究课　·　离线独立使用',book(),'BioHPS_Studio.html','text/html',
                        key=route+'book',on_click='ignore')
     if os.environ.get('BIOHPS_LOCAL_CLASS')!='1':
@@ -35,13 +36,16 @@ def directory(stage,route,rows):
             st.caption('下载后用浏览器打开。含 H24 点图取样、110 项实验手册、18 课自主研究、巩固练习和教师试评材料。请勿将教师核对材料用于学生独立测评。离线记录与师生平台分开保存。')
             st.download_button('下载实验教室　·　含教师材料',portable(),'BioHPS_Offline.html','text/html',
                                key=route+'room',on_click='ignore')
-    cards=st.columns(2)
     for i,(code,c) in enumerate(listing.items()):
+        if i%2==0:
+            cards=st.columns(2)
         active=next((r for r in rows if r['lesson']==code),None)
-        with cards[i%2].container(border=True):
-            st.caption(code+'　/　'+lessons()[code].title)
-            st.markdown('**'+c['title']+'**')
-            st.caption('比较　'+'　×　'.join(f[0] for f in c['factors'][:2]))
+        with cards[i%2].container(key='ix_study_'+code,height='stretch'):
+            lesson=lessons()[code]
+            st.html('<div class="ix-study"><div><div class="ix-stamp">'+escape(code+'　/　'+lesson.title)+'</div>'+
+                    '<div class="ix-name" role="heading" aria-level="2">'+escape(c['title'])+'</div>'+
+                    '<div class="ix-muted">'+escape('比较　'+'　×　'.join(f[0] for f in c['factors'][:2]))+'</div>'+
+                    '</div>'+illustration(lesson)+'</div>')
             label='进入课题'
             if active and active['step']>=2:
                 label='查看已交报告或再做一轮'
@@ -188,8 +192,9 @@ def notebook(row,sid,key,route,act):
 
 
 def teacher(rows,roster):
+    from .interior import cover
     submitted=[r for r in rows if r['student'] in roster and r['data'].get('submitted') and r['data'].get('studio')]
-    st.subheader('先看设计，再看解释')
+    cover('review','先看设计，再看解释','对照每一组条件，看看学生怎样排除其他可能的解释。','实验教学 · 研究记录')
     st.caption('只统计随主报告提交的研究。人数和报告份数分开计算。反例核对只比较所选对照和选项，文字由老师判断。')
     if not submitted:
         st.info('学生在实验中心选择「自主研究」，完成后提交主报告，这里就会出现他的对照设计。')
