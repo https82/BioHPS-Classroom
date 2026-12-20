@@ -1,0 +1,75 @@
+/* A single invitation on the first screen, with the same data as the trial. */
+body [data-testid=stColumn]:has(.db-workspace-nav-marker) .stButton button [data-testid=stIconMaterial]{
+ color:inherit!important;font-size:20px!important;flex:none;margin-right:5px;line-height:1
+}
+body [data-testid=stApp] [data-testid=stColumn]:has(.db-workspace-nav-marker) .stButton button{gap:9px!important}
+body [data-testid=stApp] [data-testid=stColumn]:has(.db-workspace-nav-marker) .stButton button p{letter-spacing:.03em!important}
+body [data-testid=stColumn]:has(.db-workspace-nav-marker) .nt-logo{padding-left:7px}
+body [data-testid=stColumn]:has(.db-workspace-nav-marker) .db-side-person{padding-left:12px!important}
+body [data-testid=stApp] [data-testid=stMainBlockContainer] .st-key-proof_invite{
+ display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:clamp(16px,2.4vw,44px);border-radius:19px;
+ padding:18px 3%;margin:2px 0;background:linear-gradient(115deg,#fcf6e7 1%,#fbf9f0 60%,#f1f2e4);border:1px solid #e0ddc9;
+ box-shadow:0 3px 9px #4f472803
+}
+.st-key-proof_invite>[data-testid=stElementContainer]:has(.proof-intro){flex:1 1 auto;min-width:0!important}
+.st-key-proof_invite>[data-testid=stElementContainer]:has(button){flex:none;width:auto!important}
+.proof-intro{display:flex;gap:3%;align-items:center;justify-content:space-between}
+.proof-plots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:7%;width:100%;max-width:366px}
+.proof-plots>div{display:flex;align-items:center;flex-direction:column;gap:4px}
+.proof-plots img{display:block;width:100%;aspect-ratio:1}
+.proof-plots span{font-size:12px;white-space:nowrap;line-height:1.32}
+.proof-plots b{font:700 15px Georgia,serif}
+.proof-intro .proof-plots{flex:0 0 33%;max-width:264px;color:#395746}
+.proof-brow{display:flex;align-items:center;gap:11px;color:#845923;font-weight:650;letter-spacing:.12em;font-size:12px}
+.proof-brow:before{content:"";width:23px;height:1px;background:currentColor}
+.proof-head{color:#183c30;font:700 clamp(20px,1.75vw,28px)/1.44 var(--folio-serif);letter-spacing:.02em;margin:7px 0 4px;text-wrap:balance}
+.proof-deck{color:#465e52;font-size:14px;line-height:1.7;text-wrap:pretty}
+body [data-testid=stApp] .st-key-proof_invite .stButton button[kind=primary]{
+ border-radius:30px!important;background:#104839!important;border-color:#104839!important;min-height:45px!important;padding:9px 20px!important;white-space:nowrap;
+ transition:transform .2s ease,background .2s ease
+}
+body [data-testid=stApp] .st-key-proof_invite .stButton button[kind=primary]:hover{transform:translateY(-2px);background:#0b362c!important}
+body .st-key-proof_invite .stButton button p{font-size:15px!important;font-weight:650!important}
+.st-key-home_journal .folio-subtitle{font:700 21px/1.55 var(--folio-serif);color:#163e30}
+.st-key-home_journal [role=tablist]{gap:clamp(12px,2vw,32px)}
+.st-key-home_journal [role=tablist] button p{font-size:15px;letter-spacing:.04em}
+.st-key-home_journal [role=tab][aria-selected=true] p{font-weight:700;color:#124834}
+.st-key-home_journal [role=tabpanel]{padding-top:15px!important}
+.st-key-home_journal .folio-task{line-height:1.7}
+.st-key-home_journal .folio-task b{font:700 18px/1.6 var(--folio-serif)}
+@media(min-width:941px) and (max-width:1150px){
+ body [data-testid=stApp] [data-testid=stColumn]:has(.db-workspace-nav-marker) .stButton button p{font-size:14px!important;letter-spacing:0!important}
+ body [data-testid=stApp] [data-testid=stColumn]:has(.db-workspace-nav-marker) .stButton button{gap:6px!important;padding:8px!important}
+}
+@media(max-width:1100px){
+ .proof-intro .proof-plots{max-width:204px}
+ .proof-deck{font-size:13px}
+ body [data-testid=stApp] .st-key-proof_invite .stButton button[kind=primary]{padding:7px 14px!important}
+ body .st-key-proof_invite .stButton button p{font-size:14px!important}
+}
+@media(max-width:740px){
+ body [data-testid=stApp] [data-testid=stMainBlockContainer] .st-key-proof_invite{padding:17px 18px 16px;display:block;border-radius:17px}
+ .proof-intro{display:block}
+ .proof-brow{font-size:11px}
+ .proof-head{font-size:clamp(18px,4.55vw,22px);letter-spacing:0}
+ .proof-deck{font-size:13px}
+ .proof-intro .proof-plots{gap:7px;max-width:160px;margin-top:12px}
+ .proof-intro .proof-plots span{font-size:11px}
+ .proof-intro .proof-plots b{font-size:12px}
+ body .st-key-proof_invite{position:relative}
+ .st-key-proof_invite>[data-testid=stElementContainer]:has(button){position:absolute;right:15px;bottom:29px}
+ body [data-testid=stApp] .st-key-proof_invite .stButton button[kind=primary]{min-height:41px!important;padding:6px 12px!important}
+ body .st-key-proof_invite .stButton button p{font-size:13px!important}
+ .st-key-home_journal [role=tablist] button p{font-size:14px;letter-spacing:0}
+ body [data-testid=stApp] .st-key-compact_nav .react-aria-ComboBox>div{background:#103c32!important;border:0!important;border-radius:13px!important;min-height:46px;padding-inline:6px}
+ body [data-testid=stApp] .st-key-compact_nav .react-aria-ComboBox :is(input,svg,button){color:#fff7de!important;background:transparent!important}
+}
+@media(max-width:365px){
+ .proof-intro .proof-plots{max-width:131px;gap:6px}
+ .proof-intro .proof-plots span{font-size:10px;word-spacing:-2px}
+ .st-key-proof_invite>[data-testid=stElementContainer]:has(button){bottom:23px;right:11px}
+ body [data-testid=stApp] .st-key-proof_invite .stButton button[kind=primary]{padding:6px 9px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .st-key-proof_invite button{transition:none!important;transform:none!important}
+}

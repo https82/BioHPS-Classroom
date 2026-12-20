@@ -9,27 +9,11 @@ from . import moth
 from .moth_art import scene
 from .moth_field import capture
 from .moth_prompts import QUESTIONS
+from .moth_result import notebook
 
 
 def summary(data):
-    title, prompt = moth.finding(data)
-    cards = []
-    for i, r in enumerate(data['rounds'], 1):
-        rows = ''
-        for name, n in [('浅底', r['light']), ('深底', r['dark'])]:
-            dots = ''.join('<i style="width:19px;height:19px;display:inline-block;border-radius:50%;'
-                           'border:1px solid #8b806b;background:' +
-                           ('#51493e' if j < n else '#efe6c8')+'"></i>' for j in range(5))
-            rows += (f'<div style="display:flex;align-items:center;justify-content:space-between;margin-top:13px;gap:5px">'
-                     f'<span>{name}</span><div style="display:flex;gap:4px" aria-hidden="true">{dots}</div>'
-                     f'<span>{n} 深　{5-n} 浅</span></div>')
-        cards.append('<div style="flex:1 1 260px;background:#fffdf7;border-radius:14px;padding:18px;'
-                     'border:1px solid #d8e2d3;color:#25473b;font-size:15px">'
-                     f'<b>第 {i} 轮</b><b style="float:right;color:#17664a">深蛾数之差　{r["delta"]:+d}</b>{rows}</div>')
-    st.html('<div style="display:flex;flex-wrap:wrap;gap:12px">'+''.join(cards)+'</div>')
-    st.caption('每行是先点到的 5 只，按颜色归类。深蛾数之差 = 浅底的深蛾数 − 深底的深蛾数。')
-    st.markdown('#### '+title)
-    st.write(prompt)
+    st.html(notebook(data))
 
 
 def gallery(data):
@@ -159,9 +143,15 @@ def results(data, key, senior, sid=None):
         if panel.open:
             replay(data)
     position_challenge(data, key)
+    if sid is None:
+        with st.container(key='moth_next'):
+            copy, action = st.columns([1.5, 1], vertical_alignment='center')
+            copy.html('<div class="mf-next"><b>换你做老师，能从记录推断快慢吗？</b>'
+                      '下一题使用两份虚构答卷。进入试评会清空本次点选，请先下载需要的记录。</div>')
+            action.button('换道题，试评两份虚构答卷　→', key='moth_try_review',
+                          on_click=_trial_review, type='primary', width='stretch')
     st.download_button('下载逐只观察表 · CSV', table(data), 'BioHPS-moths.csv', 'text/csv',
                        key=key+'csv', on_click='ignore')
-    st.caption(moth.LIMIT)
     if senior:
         with st.expander('高中延伸　·　用刚才的点选记录推演基因频率'):
             genotype(data, key)
@@ -279,7 +269,6 @@ def run():
                 '<div class="field-deck">'+deck+'</div><div class="field-code">J46　/　H18</div></div>')
         if data:
             results(data, key+str(data['seed']), True)
-            st.button('换道题，试评两份虚构答卷　→', key=key+'review', on_click=_trial_review)
             st.button('换一组位置再观察', key=key+'again', on_click=st.session_state.update,
                       args=({key+'seed':randbits(31), key+'result':None},))
         else:

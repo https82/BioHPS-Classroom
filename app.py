@@ -119,7 +119,7 @@ h2{font-weight:750!important}
 
 ROOT=Path(__file__).resolve().parent
 from inquiry import atlas, exhibition, interior
-st.html("<style>" + (ROOT/"dashboard_styles.css").read_text(encoding="utf-8") + atlas.STYLE + (ROOT/"inquiry/gallery.css").read_text(encoding="utf-8") + "</style>")
+st.html("<style>" + (ROOT/"dashboard_styles.css").read_text(encoding="utf-8") + atlas.STYLE + (ROOT/"inquiry/gallery.css").read_text(encoding="utf-8") + (ROOT/"inquiry/proof.css").read_text(encoding="utf-8") + "</style>")
 # Apply a public demo link once so normal navigation and role changes still work.
 if '_demo_entry_applied' not in st.session_state:
     st.session_state['_demo_entry_applied']=True
@@ -248,12 +248,6 @@ def student_quick_actions(student,stage):
         (label,tag,'db_action_'+student+'_'+label,directory,(student,stage,view)) for label,tag,view in tiles])
 
 
-def study_links(student):
-    st.html('<div class="nt-title">课程与答疑</div>')
-    for col,label in zip(st.columns(2),('课程学习','AI学习助手')):
-        col.button('进入'+label+'　→',key='db_action_'+student+'_'+label,on_click=set_student_page,args=(label,),width='stretch')
-
-
 def student_landing(student,stage):
     """Real desktop dashboard. All scores and timelines use saved demo records."""
     info=student_summary(student)
@@ -265,11 +259,11 @@ def student_landing(student,stage):
     from inquiry import records as reports_db, tasks
     reports_db.initialize()
     reports=reports_db.reports(student)
-    todo=tasks.queue(reports)
     data=weekly_activity(info['questions'],info['attempts'],labs+tasks.learner_events(reports),explored,stories,today)
     from inquiry import wayfinder,bridge
-    name=DEMO_STUDENTS[student]['label'].replace('演示','')
+    from inquiry.plates import invitation
     exhibition.feature(student=student)
+    invitation()
     if wayfinder.agenda(student,reports):
         with st.container(key='nt_main'):
             items=wayfinder.feature(student,stage,reports)
@@ -279,99 +273,66 @@ def student_landing(student,stage):
         st.button('查看跨课复核反馈　→',key='home_bx_feedback',on_click=wayfinder.directory,
                   args=(student,stage,'跨课复核'),width='stretch')
     student_quick_actions(student,stage)
-    if not items:
-        with st.container(key='nt_main'):
-            wayfinder.feature(student,stage,reports)
-    study_links(student)
-    with st.expander('更多师生互动试讲'):
-        st.button('体验跨课复核　→',key='home_demo',on_click=st.session_state.update,
-                  args=({'bio_bridge_demo':True},),width='stretch')
-        sample,review=st.columns(2)
-        sample.button('同样答对了，该追问谁？',key='open_trial',
-                      on_click=st.session_state.update,args=({'bio_showcase':True},),width='stretch')
-        review.button('换道题还能独立解释吗？',key='open_probe',
-                      on_click=open_probe_review,width='stretch')
-    st.html('<div class="nt-title">按学段浏览课程</div>')
-    junior_col,senior_col=st.columns(2,gap='medium')
-    with junior_col:
-        st.button('初中生物  ·  七大学习主题  →',key=f'db_open_junior_{student}',
-                  on_click=open_stage_course,args=('初中',),use_container_width=True,
-                  type='primary' if stage=='初中' else 'secondary')
-    with senior_col:
-        st.button('高中生物  ·  五本教材  →',key=f'db_open_senior_{student}',
-                  on_click=open_stage_course,args=('高中',),use_container_width=True,
-                  type='primary' if stage=='高中' else 'secondary')
-    st.markdown('<div class="db-topgap"></div>',unsafe_allow_html=True)
-    st.html(atlas.figures([('已交探究报告',sum('submitted' in r['data'] for r in reports)),('已完成练习',numbers['answered']),
-                           ('答题正确率',f"{numbers['accuracy']}%" if numbers['accuracy'] is not None else '—'),
-                           ('待复习知识点',numbers['review'])]))
-    st.html('<div class="nt-title">学习资源与任务</div>')
-    c_main,c_side=st.columns([1.85,1],gap='medium')
-    with c_main:
-        if stage=='高中':
-            rec=[('必修2 · 遗传与进化','孟德尔的豌豆杂交实验','从性状分离现象出发，提出遗传假说、模拟杂交与测交。','mendel'),
-                 ('必修2 · 遗传与进化','减数分裂与受精作用','观察染色体如何复制、配对和分离，理解遗传规律。','meiosis')]
-            for idx,(tag,title,subtitle,slug) in enumerate(rec):
-                st.markdown(f'<div class="db-course-tile"><span class="db-course-tag">{tag}</span>'
-                    f'<div class="db-course-title">{title}</div><div class="db-course-desc">{subtitle}</div></div>',
-                    unsafe_allow_html=True)
-                st.button('继续学习这一课  →',key=f'db_course_{student}_{idx}',
-                    on_click=go_flagship,args=(student,slug),use_container_width=True)
-        else:
-            st.markdown('<div class="db-course-tile"><span class="db-course-tag">初中生物 · 课程学习</span>'
-                '<div class="db-course-title">从一个好问题开始</div>'
-                '<div class="db-course-desc">选择初中学习主题，学习细胞、人体、遗传与环境等知识。</div></div>',
-                unsafe_allow_html=True)
-            st.button('浏览初中课程  →',key=f'db_junior_{student}',on_click=set_student_page,
-                args=('课程学习',),use_container_width=True)
-        st.markdown('<div class="db-panel"><div class="db-panel-title">向AI学习助手提问</div>'
-            '<div class="db-panel-desc">从课程中遇到的问题出发，连续追问、举例和巩固。</div></div>',unsafe_allow_html=True)
-        st.text_input('你的生物问题',placeholder='例如：孟德尔为什么要设计测交实验？',
-            key=f'home_question_{student}_{stage}')
-        st.button('和AI一起探讨  →',type='primary',key=f'db_homeask_{student}',
-            on_click=go_home_question,args=(student,stage),use_container_width=True)
-    with c_side:
-        st.markdown('<div class="db-panel"><div class="db-panel-title">当前学习任务</div>'
-            '<div class="db-panel-desc">老师布置的任务会同步到这里</div></div>',unsafe_allow_html=True)
-        assign=[x for x in active_assignments() if x.get('stage')==stage]
-        from collaboration_store import student_tasks
-        assigned_tasks=[t for t in student_tasks(student) if len(t['answers'])<len(t['card']['question_ids'])]
-        if items:
-            st.info(f'有 {len(items)} 项探究与研读待办，可从首页上方打开。')
-        if assigned_tasks:
-            st.info(f'有{len(assigned_tasks)}项导师专题任务待完成。')
-            st.button('进入导师任务  →',key='home_mentor_tasks_'+student,on_click=set_student_page,
-                      args=('学习档案',),use_container_width=True)
-        if assign:
-            for x in assign[:3]:
-                st.markdown(f'<div class="db-course-tile"><div class="db-course-title">{esc(x["chapter"])}</div>'
-                    f'<div class="db-course-desc">{esc(x["note"])}</div></div>',unsafe_allow_html=True)
-            st.button('去完成练习  →',key=f'db_assigned_{student}',on_click=set_student_page,
-                      args=('章节练习',),use_container_width=True)
-        elif not assigned_tasks and not items:
-            st.markdown('<div class="db-empty">目前没有待完成的任务。你可以自主选择知识点学习，'
-                        '完成练习后会生成自己的错题记录。</div>',unsafe_allow_html=True)
-            st.button('开始章节练习  →',key=f'db_quiz_{student}',on_click=set_student_page,
-                      args=('章节练习',),use_container_width=True)
-        st.markdown('<div class="db-topgap"></div>',unsafe_allow_html=True)
-        unique_topics=len({r['topic'] for r in info['attempts'] if r['stage']==stage})
-        st.markdown('<div class="db-panel"><div class="db-panel-title">学习足迹</div>'
-            +progress_line('已经练过的知识点',unique_topics,len({q['topic'] for q in BANK.values() if q['grade']==stage}),
-                           '统计的是题库知识点，不是整本教材掌握度')+'</div>',unsafe_allow_html=True)
-        st.button('查看我的学习档案  →',key=f'db_record_{student}',on_click=set_student_page,
-                  args=('学习档案',),use_container_width=True)
-        st.markdown('<div class="db-topgap"></div>',unsafe_allow_html=True)
-        catalog=resource_summary()
-        st.markdown('<div class="db-panel"><div class="db-panel-title">课程资源库</div>'
-                    f'<div class="db-stat-number">{catalog["total"]:,}</div>'
-                    '<div class="db-panel-desc">初高中生物知识与科学史探究资源</div></div>',
-                    unsafe_allow_html=True)
-        st.button('按教材浏览资源  →',key=f'db_catalog_{student}',on_click=set_student_page,
-                  args=('课程学习',),use_container_width=True)
-    st.markdown('<div class="db-section-title">学习表现与活动</div>',unsafe_allow_html=True)
-    left,right=st.columns([1.8,1],gap='medium')
-    with left: st.markdown(activity_html(data),unsafe_allow_html=True)
-    with right: st.markdown(accuracy_html(numbers['accuracy']),unsafe_allow_html=True)
+    from collaboration_store import student_tasks
+    assign=[x for x in active_assignments() if x.get('stage')==stage]
+    waiting=[t for t in student_tasks(student) if len(t['answers'])<len(t['card']['question_ids'])]
+    tabs=['科学史选读','我的任务','教材与答疑','学习进度','更多试讲']
+    current=tabs[1] if items or assign or waiting else tabs[0]
+    with st.container(key='home_journal'):
+        reading,todo,study,progress,more=st.tabs(tabs,default=current,key='home_tabs_'+student+stage)
+        with reading:
+            if not items:
+                with st.container(key='nt_main'):
+                    wayfinder.feature(student,stage,reports)
+            else:
+                st.button('从科学史资料中选择一课　→',key='home_history_'+student,
+                          on_click=wayfinder.directory,args=(student,stage,'证据研读'))
+        with todo:
+            if items:
+                st.write(f'有 {len(items)} 项探究与研读待办，可从首页上方打开。')
+            if waiting:
+                st.button(f'查看导师任务　·　{len(waiting)} 项待完成　→',key='home_mentor_tasks_'+student,
+                          on_click=set_student_page,args=('学习档案',),width='stretch')
+            for i,assignment in enumerate(assign):
+                with st.container(border=True):
+                    st.html('<div class="folio-task"><b>'+esc(assignment['chapter'])+'</b><div>'+esc(assignment['note'])+'</div></div>')
+                    question=next((q for q in BANK.values() if q['grade']==stage and q['chapter']==assignment['chapter']),None)
+                    st.button('去完成练习　→',key=f'db_assigned_{student}_{i}',on_click=open_practice,args=(student,question))
+            if not (assign or waiting or items):
+                st.write('目前没有待完成的任务。你可以选一个知识点练习。')
+                st.button('开始章节练习　→',key=f'db_quiz_{student}',on_click=set_student_page,args=('章节练习',))
+        with study:
+            bookshelf,desk=st.columns(2)
+            with bookshelf:
+                st.html('<div class="folio-subtitle">按学段选课</div>')
+                for label,title,code in [('初中','初中生物　·　七大学习主题','junior'),('高中','高中生物　·　五本教材','senior')]:
+                    st.button(title+'　→',key=f'db_open_{code}_{student}',on_click=open_stage_course,args=(label,),width='stretch',
+                              type='primary' if stage==label else 'secondary')
+                if stage=='高中':
+                    for i,(title,slug) in enumerate([('孟德尔的豌豆杂交实验','mendel'),('减数分裂与受精作用','meiosis')]):
+                        st.button('精讲　/　'+title,key=f'db_course_{student}_{i}',on_click=go_flagship,args=(student,slug),width='stretch')
+                st.caption(f'初高中课程与科学史资源共 {resource_summary()["total"]:,} 条。')
+            with desk:
+                st.html('<div class="folio-subtitle">向 AI 学习助手提问</div>')
+                st.text_input('你的生物问题',placeholder='例如，鲸为什么不是鱼？',key=f'home_question_{student}_{stage}')
+                st.button('和 AI 一起探讨　→',type='primary',key=f'db_homeask_{student}',
+                          on_click=go_home_question,args=(student,stage),width='stretch')
+        with progress:
+            st.html(atlas.figures([('已交探究报告',sum('submitted' in r['data'] for r in reports)),('已完成练习',numbers['answered']),
+                     ('答题正确率',f"{numbers['accuracy']}%" if numbers['accuracy'] is not None else '—'),
+                     ('待复习知识点',numbers['review'])]))
+            left,right=st.columns([1.8,1],gap='medium')
+            with left:st.markdown(activity_html(data),unsafe_allow_html=True)
+            with right:st.markdown(accuracy_html(numbers['accuracy']),unsafe_allow_html=True)
+            unique_topics=len({r['topic'] for r in info['attempts'] if r['stage']==stage})
+            st.html(progress_line('已经练过的知识点',unique_topics,len({q['topic'] for q in BANK.values() if q['grade']==stage}),
+                                  '只统计题库知识点，不能代表整本教材的掌握程度。'))
+            st.button('查看学习档案　→',key=f'db_record_{student}',on_click=set_student_page,args=('学习档案',))
+        with more:
+            a,b=st.columns(2)
+            a.button('体验跨课复核　→',key='home_demo',on_click=st.session_state.update,
+                     args=({'bio_bridge_demo':True},),width='stretch')
+            b.button('换道题还能独立解释吗？',key='open_probe',on_click=open_probe_review,width='stretch')
 
 
 def student_course(stage,student):
@@ -811,87 +772,60 @@ def student_record(student):
 
 
 def teacher_dashboard():
-    """Teacher-facing entry dashboard, with raw evidence still accessible below."""
-    data=report()
-    n=teacher_numbers(data)
-    from inquiry import bridge,archive,records as db
+    """Put the next submitted piece of work before the archive of classroom statistics."""
+    from inquiry import bridge,archive,records as db,teacher_desk as desk
     db.initialize()
-    raw=db.teacher_copy(db.reports(),DEMO_STUDENTS)
-    submitted=archive.classroom(DEMO_STUDENTS)
-    bx=bridge.classroom(DEMO_STUDENTS)
-    pending=[sum(r['step'] in (2,4) for r in raw),sum(r['phase'] in ('submitted','replied') for r in submitted),
-             sum(r['phase']=='answered' for r in bx)]
-    total=sum(pending)
+    data=report()
+    work=desk.groups(db.teacher_copy(db.reports(),DEMO_STUDENTS),archive.classroom(DEMO_STUDENTS),
+                     bridge.classroom(DEMO_STUDENTS),DEMO_STUDENTS)
+    total=sum(map(len,work))
+    st.html(desk.STYLE)
     exhibition.feature(teacher=True,count=total)
-    options=[('实验报告','报告复核','ix_hub'),
-             ('证据研读','证据研读','archive_hub'),
-             ('跨课复核','跨课复核','bridge_hub')]
-    tiles=[]
-    for (name,area,key),count in zip(options,pending):
-        extra={'bx_mode':'作答与反馈' if count else '比较与布置'} if name=='跨课复核' else {}
-        tiles.append((name,str(count)+' 份待处理' if count else '暂无待处理',key,st.session_state.update,
-                      ({'teacher_page':'实验教学','ix_teacher':area,**extra},)))
-    exhibition.shelves('教学任务',f'共 {total} 份待处理',tiles,teacher=True)
-    st.html('<div class="nt-title">备课与试讲</div>')
-    guided,sets,moths=st.columns(3)
-    moths.button('林间寻蛾　·　观察体验',key='teacher_moth',on_click=st.session_state.update,
-                 args=({'bio_moth_demo':True,'moth_learner':'s1'},),width='stretch')
-    guided.button('体验跨课复核　→',key='teacher_trial',type='primary',on_click=st.session_state.update,
-                  args=({'bio_bridge_demo':True},),width='stretch')
-    sets.button('备课题库与打印　·　36 题',key='teacher_library',on_click=st.session_state.update,
-                args=({'teacher_page':'实验教学','ix_teacher':'跨课复核','bx_mode':'备课题库与打印'},),width='stretch')
-    st.button('师生试讲　·　两人都选对了，该追问谁？',key='open_trial',on_click=st.session_state.update,
-              args=({'bio_showcase':True},),width='stretch')
-    st.html('<div class="nt-title">教学概览</div>')
-    st.html(atlas.figures([('参与学习',n['participants']),('学生提问',n['questions']),('练习完成',n['attempts']),('需要订正',n['wrong'])]))
-    left,middle,right=st.columns([1.45,1.0,1],gap='medium')
-    with left:
-        issues=sorted(((p['topic'],p['wrong']) for p in data['focus'] if p.get('wrong')),
-                      key=lambda x:-x[1])
-        st.markdown('<div class="db-panel db-panel-issues"><div class="db-panel-title">班级重点知识</div>'
-                    '<div class="db-panel-desc">按实际错误次数汇总，不预设成绩</div>'
-                    +issue_html(issues)+'</div>',unsafe_allow_html=True)
-    with middle:
-        st.markdown(accuracy_html(n['accuracy'],'全班实际作答正确率'),unsafe_allow_html=True)
-    with right:
-        st.markdown(month_calendar(),unsafe_allow_html=True)
-    st.markdown('<div class="db-section-title">为下一节课做准备</div>',unsafe_allow_html=True)
-    l,r=st.columns([1.25,1],gap='medium')
-    with l:
-        st.markdown('<div class="db-panel db-panel-questions"><div class="db-panel-title">最近的学生问题</div></div>',unsafe_allow_html=True)
-        questions=data.get('recent_questions',[])
-        if questions:
-            for item in questions[:3]:
-                who=DEMO_STUDENTS.get(item['student_id'],{}).get('label','学生')
-                st.markdown(f'<div class="db-course-tile"><div class="db-course-tag">{esc(who)} · {esc(item["topic"])}</div>'
-                            f'<div class="db-course-desc">{esc(item["text"])}</div></div>',unsafe_allow_html=True)
-        else: st.info('还没有学生提问。切换学生身份提问后，这里就会出现记录。')
-        st.button('查看问题与布置任务  →',key='db_teacher_questions',on_click=set_teacher_page,
-                  args=('课后问题与任务',),use_container_width=True)
-    with r:
-        st.markdown('<div class="db-panel db-panel-prep"><div class="db-panel-title">根据学情备课</div>'
-                    '<div class="db-panel-desc">把真实错因和高频疑问转化为下一节课的教学重点。</div>'
-                    '</div>',unsafe_allow_html=True)
-        st.button('进入AI备课并导出PPT  →',key='db_teacher_prepare',type='primary',
-                  on_click=set_teacher_page,args=('备课与PPT',),use_container_width=True)
-        st.markdown('<div class="db-topgap"></div>',unsafe_allow_html=True)
-        st.markdown('<div class="db-panel"><div class="db-panel-title">演示班级</div>'
-                    '<div class="db-panel-desc">目前使用4名虚构学生身份；数据来自实际演示操作。</div>'
-                    '</div>',unsafe_allow_html=True)
+    if total:
+        desk.followup(work)
+    else:
+        desk.rehearsal(False)
+    desk.heading('批阅与布置','仅统计演示班级已提交的记录')
+    actions=st.columns(4,gap='small')
+    for index,(col,key,rows) in enumerate(zip(actions,('ix_hub','archive_hub','bridge_hub','desk_practice'),work)):
+        count=f'　·　{len(rows)} 份' if rows else '　→'
+        col.button(desk.NAMES[index]+count,key=key,on_click=st.session_state.update,
+                   args=(desk.target(index,rows[0] if rows else None),),width='stretch')
+    desk.signals(data)
+    left,middle,right=st.columns(3,gap='small')
+    left.button('布置实验　→',key='desk_assign',type='primary',on_click=st.session_state.update,
+                args=({'teacher_page':'实验教学','ix_teacher':'布置实验'},),width='stretch')
+    middle.button('查看问题与布置任务  →',key='db_teacher_questions',on_click=set_teacher_page,
+                  args=('课后问题与任务',),width='stretch')
+    right.button('进入AI备课并导出PPT  →',key='db_teacher_prepare',
+                 on_click=set_teacher_page,args=('备课与PPT',),width='stretch')
     with st.expander('展开班级完整统计与实验记录',expanded=False):
-        teacher_dashboard_detail()
+        teacher_dashboard_detail(data)
+    with st.expander('独立试讲与备课材料'):
+        st.caption('试讲使用虚构作答，不写入班级统计。上方教师试评用于练习判断两份答卷。')
+        if total:
+            desk.rehearsal(True)
+        guided,sets,moths=st.columns(3)
+        moths.button('林间寻蛾　·　观察体验',key='teacher_moth',on_click=st.session_state.update,
+                     args=({'bio_moth_demo':True,'moth_learner':'s1'},),width='stretch')
+        guided.button('体验跨课复核　→',key='teacher_trial',on_click=st.session_state.update,
+                      args=({'bio_bridge_demo':True},),width='stretch')
+        sets.button('备课题库与打印　·　36 题',key='teacher_library',on_click=st.session_state.update,
+                    args=({'teacher_page':'实验教学','ix_teacher':'跨课复核','bx_mode':'备课题库与打印'},),width='stretch')
 
 
-def teacher_dashboard_detail():
-    st.subheader('📊 班级学习概况')
+def teacher_dashboard_detail(summary=None):
+    st.subheader('班级学习概况')
     if st.button('刷新班级记录',key='teacher_refresh'):
         st.rerun()
-    summary=report()
-    a,b,c,d=st.columns(4)
-    a.metric('参与学习人数',summary['participants'])
-    b.metric('课后提问',summary['questions'])
-    c.metric('答题记录',summary['attempts'])
-    d.metric('需要订正的作答',summary['wrong'])
+    summary=summary if summary is not None else report()
+    st.caption('数据来自共享的虚构身份。互动试讲和教师试评不计入下列记录。')
+    n=teacher_numbers(summary)
+    if n['participants']:
+        st.html(atlas.figures([('参与身份',n['participants']),('学生提问',n['questions']),
+                               ('练习作答',n['attempts']),('答错次数',n['wrong'])]))
+    if n['attempts']:
+        st.write(f'最近练习中答对 {summary["correct"]} 次，共 {n["attempts"]} 次作答，正确率 {n["accuracy"]}%。')
     if summary['experiments']:
         st.caption(f'科学探究记录：{summary["experiments"]}组；其中{summary["experiment_control_errors"]}组存在对照设计问题。')
     from demo_store import all_experiments
@@ -899,8 +833,7 @@ def teacher_dashboard_detail():
     if experiments:
         with st.expander('查看学生的对照实验结果'):
             for rec in experiments[:12]:
-                who=DEMO_STUDENTS.get(rec['student_id'],{}).get('label','学生')
-                st.markdown(f'**{who} · {rec["kind"]}** · '+('对照合理' if rec['controlled'] else '需调整对照条件'))
+                st.markdown(f'**{rec["kind"]}** · '+('对照合理' if rec['controlled'] else '需调整对照条件'))
                 try:
                     details=json.loads(rec.get('details') or '{}')
                     obs=details.get('observation') or {}
@@ -917,8 +850,7 @@ def teacher_dashboard_detail():
         with st.expander('查看具体实验操作与反馈'):
             for rec in deep['recent'][:20]:
                 label,feedback,ok=describe_event(rec)
-                display_name=DEMO_STUDENTS[rec['student_id']]['label']
-                st.markdown(('✅ ' if ok else '🟠 ')+f'**{display_name} · {label}** · {friendly_time(rec["created_at"])}')
+                st.markdown(('通过 · ' if ok else '回看 · ')+f'**{label}** · {friendly_time(rec["created_at"])}')
                 st.write(feedback)
 
     stories=story_attempts()
@@ -926,10 +858,10 @@ def teacher_dashboard_detail():
         st.markdown('**科学史证据推理**')
         for item in teacher_story_summary(stories)[:8]:
             st.write(f'• {item["title"]}：完成{item["attempts"]}次，需重新理解{item["wrong"]}次')
-    if not summary['questions'] and not summary['attempts'] and not summary['experiments'] and not deep['events'] and not stories:
+    if not summary['participants']:
         st.info('暂时没有学习记录。请先让学生完成提问或练习。')
         return
-    st.markdown('**最值得关注的知识点**')
+    if summary['focus']:st.markdown('**最值得关注的知识点**')
     for item in summary['focus'][:6]:
         st.write(f'• **{item["topic"]}**：提问 {item["questions"]} 次，答题 {item["attempts"]} 次，答错 {item["wrong"]} 次')
     if summary['error_tags']:
@@ -938,8 +870,8 @@ def teacher_dashboard_detail():
                 st.write(f'{name}：{n}次')
     st.divider()
     st.markdown('**学生学习情况**')
-    rows=[{'演示身份':x['name'],'提问':x['questions'],'答题':x['attempts'], '探究操作':x['hps_events'],
-           '答对':x['correct'],'答错':x['wrong']} for x in summary['students']]
+    rows=[{'演示序号':index,'提问':x['questions'],'答题':x['attempts'], '探究操作':x['hps_events'],
+           '答对':x['correct'],'答错':x['wrong']} for index,x in enumerate(summary['students'],1)]
     st.dataframe(rows,hide_index=True,use_container_width=True)
     
 
@@ -1146,12 +1078,11 @@ def open_probe_review():
 # All routes are real Streamlit controls (not decorative HTML links).
 STUDENT_ROUTES=('首页','课程学习','实验中心','AI学习助手','章节练习','科学探究','学习档案')
 TEACHER_ROUTES=('班级学情','实验教学','课后问题与任务','备课与PPT')
-ROUTE_LABELS={
-    '实验中心':'◉  实验中心','实验教学':'◉  实验教学',
-    '首页':'⌂  首页','课程学习':'▣  课程学习','AI学习助手':'◈  AI学习助手',
-    '章节练习':'✓  章节练习','科学探究':'⚗  科学探究','学习档案':'▤  学习档案',
-    '班级学情':'▦  班级学情','课后问题与任务':'✎  学生问题与任务',
-    '备课与PPT':'▣  AI备课与PPT',
+ROUTE_LABELS={'课后问题与任务':'学生问题与任务','备课与PPT':'AI 备课与 PPT','AI学习助手':'AI 学习助手'}
+ROUTE_ICONS={
+    '首页':'home','课程学习':'menu_book','实验中心':'science','AI学习助手':'forum',
+    '章节练习':'task_alt','科学探究':'explore','学习档案':'folder_open','班级学情':'bar_chart',
+    '实验教学':'science','课后问题与任务':'assignment','备课与PPT':'co_present',
 }
 
 
@@ -1217,13 +1148,13 @@ with nav_col:
     st.markdown('<div class="db-workspace-nav-marker"></div>',unsafe_allow_html=True)
     st.html(atlas.stamp())
     st.markdown('<div class="db-side-rule"></div><div class="db-side-caption">'
-      + ('教师工作区' if actor=='teacher' else '学习与教学导航')
+      + ('教师工作区' if actor=='teacher' else '生物学探究课堂')
       + '</div>',unsafe_allow_html=True)
     nav_is_teacher=(actor=='teacher')
     nav_routes=TEACHER_ROUTES if nav_is_teacher else STUDENT_ROUTES
     active_route=st.session_state.get('teacher_page' if nav_is_teacher else 'student_page')
     for idx,nav_target in enumerate(nav_routes):
-        st.button(ROUTE_LABELS[nav_target],
+        st.button(ROUTE_LABELS.get(nav_target,nav_target),icon=':material/'+ROUTE_ICONS[nav_target]+':',
                   key=f'db_left_route_{"teacher" if nav_is_teacher else "student"}_{idx}',
                   type='primary' if nav_target==active_route else 'secondary',
                   on_click=direct_page_jump,args=(nav_target,nav_is_teacher),
@@ -1231,10 +1162,10 @@ with nav_col:
     st.markdown('<div class="db-side-rule"></div>',unsafe_allow_html=True)
     if actor!='teacher':
         st.markdown('<div class="db-side-caption">当前学习</div>'
-          f'<div class="db-side-person">◉ {esc(actor_label)} · {esc(stage)}生物</div>',
+          f'<div class="db-side-person">{esc(actor_label)}　/　{esc(stage)}生物</div>',
           unsafe_allow_html=True)
     else:
-        st.markdown('<div class="db-side-person">▣ 演示班级 · 教师工作台</div>',
+        st.markdown('<div class="db-side-person">演示班级 · 教师工作台</div>',
                     unsafe_allow_html=True)
         with st.expander('演示记录管理'):
             confirm=st.checkbox('确认清空演示记录',key='db_reset_confirm')

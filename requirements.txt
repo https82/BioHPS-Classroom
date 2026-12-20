@@ -1,7 +1,12 @@
+# Classroom interface and visualisations
 streamlit==1.66.1
-requests>=2.31,<3
-pytest>=8,<10
-python-pptx>=0.6.23,<2
 Pillow>=10,<14
-packaging>=23,<27
 pandas>=2.2,<4
+
+# Assistant and lesson exports
+requests>=2.31,<3
+python-pptx>=0.6.23,<2
+
+# Local launcher and validation
+packaging>=23,<27
+pytest>=8,<10
