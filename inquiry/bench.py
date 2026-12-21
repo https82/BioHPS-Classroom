@@ -60,7 +60,7 @@ def instrument(code,k,history):
             else:
                 base=history[0]
         else:
-            st.html('<div class="ob-kicker">先记录一组设置，再改变一项。两次结果会并排显示。</div>')
+            st.html('<div class="ob-kicker">先记一次，再改一项。</div>')
         values,frame=_card(code,k,base,[d.default for d in dials])
         with st.container(horizontal=True,vertical_alignment='center',key='ob_live_actions'):
             pin=st.button('记入本轮观察',key=k+'pin',type='primary')
@@ -87,23 +87,27 @@ def _include(k, numbers, pool_size, saved):
 def references(k,history,pool,saved,material,code):
     """Add citations explicitly. Keep text and any previous evidence selection intact."""
     keys=[h['number'] for h in history]
+    present=set(st.session_state.get(k+'evidence',saved))
     with st.container(key='ob_citations'):
         if len(keys)>=2:
-            st.html('<div class="ob-replay-title">回看两次观察<small>可选择任意两条已存记录</small></div>')
-            left,right=st.columns(2)
+            revisit=st.expander('回看或更换观察')
+            left,right=revisit.columns(2)
             a=left.selectbox('观察甲',keys,index=len(keys)-2,key=k+'left'+str(len(keys)),
                              format_func=lambda n:f'观察 #{n}')
             options=[n for n in keys if n!=a]
             b=right.selectbox('观察乙',options,index=len(options)-1,key=k+'right'+str(len(keys))+'_'+str(a),
                               format_func=lambda n:f'观察 #{n}')
-            st.html(picture(code,[history[keys.index(n)] for n in (a,b)]))
-        with st.container(horizontal=True,key='ob_add'):
+            revisit.html(picture(code,[history[keys.index(n)] for n in (a,b)]))
+        with st.container(horizontal=True,key='ob_add',vertical_alignment='center'):
+            if not present:
+                st.caption('先选两条证据')
             if len(keys)>=2:
                 st.button(f'引用观察 #{a} 和 #{b}',key=k+'cite',on_click=_include,
                           args=(k,(a,b),len(pool),saved))
             x,y=[i+1 for i in material]
-            st.button(f'引用材料 #{x} 和 #{y}',key=k+'cite_material',on_click=_include,
-                      args=(k,(x,y),len(pool),saved))
+            if not set(material)<=present:
+                st.button(f'引用材料 #{x} 和 #{y}',key=k+'cite_material',on_click=_include,
+                          args=(k,(x,y),len(pool),saved))
         if k+'notice' in st.session_state:
             st.warning(st.session_state.pop(k+'notice'))
 

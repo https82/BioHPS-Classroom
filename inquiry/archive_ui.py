@@ -5,6 +5,7 @@ from . import archive_coach as coach
 from .catalog import lessons
 from .archive_tracks import TRACKS,INDEX,next_case
 from .present import e,strip
+from .light_notes import keypad, pick_note
 
 S=st.session_state
 PAGE='证据研读'
@@ -99,14 +100,14 @@ def student(sid,stage,route):
     incomplete=[r for r in rows if r['code'] in bank and (r['phase'] not in a.VISIBLE or r['phase']=='asked')]
     incomplete.sort(key=lambda r:0 if r['phase']=='asked' else 1 if r['phase']!='start' else 2)
     st.html(cover(stage+'　 /　 证据研读　 /　 已交 '+str(submitted)+' 课，共 '+str(len(bank))+' 课',
-                  '第二份记录，会改变你的判断吗？','从一个问题开始，先判断，读两份证据，再解释自己的结论。',
+                  '第二份记录会改变你的判断吗？','先选答案，再核对两份记录。',
                   'dianthus' if stage=='初中' else 'butterfly'))
     if incomplete:
         next_row=incomplete[0]
         item=next_row['code']
         st.button(a.STATE[next_row['phase']]+'　·　'+bank[item]['title']+'　→',key=route+'arc_resume',
                   on_click=_open,args=(route,item),type='primary',width='stretch')
-    with st.expander('跨课研读　·　12 个专题，每个专题 5 课'):
+    with st.expander('按专题连读'):
         group=st.selectbox('学习专题',TRACKS,format_func=lambda x:x[0],key=route+'arc_group')
         st.write(group[1])
         for v in group[2].split():
@@ -114,12 +115,14 @@ def student(sid,stage,route):
             st.button(v+'　·　'+a.cases()[v]['title']+'　/　'+status,on_click=go,
                       args=(sid,lessons()[v].stage,v),key=route+'group_'+v,width='stretch')
     kinds=['全部','科学史','课堂案例','我的研读']
-    mode,find,theme=st.columns([1.6,1,.95],gap='small')
-    part=mode.radio('研读材料',kinds,horizontal=True,key=route+'arc_mode',label_visibility='collapsed')
-    term=find.text_input('搜索研读',placeholder='输入课号、人物或关键词',key=route+'arc_search',label_visibility='collapsed').strip().lower()
-    strand=theme.selectbox('专题筛选',[0]+sorted({INDEX[k][0] for k in bank}),
-          format_func=lambda i:TRACKS[i-1][0] if i else '全部专题',label_visibility='collapsed',key=route+'arc_filter')
-    if strand:st.caption(TRACKS[strand-1][1])
+    part=st.radio('研读材料',kinds,horizontal=True,key=route+'arc_mode',label_visibility='collapsed')
+    filters=bool(S.get(route+'arc_search') or S.get(route+'arc_filter'))
+    with st.expander('搜索与筛选'+(' · 已筛选' if filters else ''),expanded=filters):
+        find,theme=st.columns(2)
+        term=find.text_input('搜索研读',placeholder='课号、人物或关键词',key=route+'arc_search',label_visibility='collapsed').strip().lower()
+        strand=theme.selectbox('专题筛选',[0]+sorted({INDEX[k][0] for k in bank}),
+              format_func=lambda i:TRACKS[i-1][0] if i else '全部专题',label_visibility='collapsed',key=route+'arc_filter')
+        if strand:st.caption(TRACKS[strand-1][1])
     def keep(code,c):
         if strand and INDEX[code][0]!=strand:return False
         if part=='科学史' and c.get('fiction'):return False
@@ -134,18 +137,16 @@ def student(sid,stage,route):
     count=len(keys)
     pages=(count+5)//6
     if pages>1:
-        page=st.selectbox('研读翻页',list(range(pages)),format_func=lambda i:f'{stage} · 第 {i+1} / {pages} 页　'+
-                          '　'.join(keys[6*i:6*i+6]),key=route+'arc_pages'+''.join(keys),label_visibility='collapsed')
+        page=st.selectbox('研读翻页',list(range(pages)),format_func=lambda i:f'共 {count} 课　·　第 {i+1} / {pages} 页',key=route+'arc_pages'+''.join(keys),label_visibility='collapsed')
         keys=keys[page*6:page*6+6]
-    st.caption(f'{stage} · 符合条件 {count} 课。科学史材料可追到原文，课堂案例使用虚构数据。')
     for offset in range(0,len(keys),2):
         for col,code in zip(st.columns(2),keys[offset:offset+2]):
             c=bank[code]
             row=active.get(code)
             with col.container(key='ix_reading_'+code,height='stretch'):
                 st.html('<div class="arc-card"><span class="arc-meta">'+e(code+'　/　'+INDEX[code][1])+'</span>'+
-                     '<div class="arc-title" role="heading" aria-level="2">'+e(c['title'])+'</div>'+e(c['scene'])+'</div>'+
-                     '<div class="nt-note">'+e(origin(c))+'</div>')
+                     '<div class="arc-title" role="heading" aria-level="2">'+e(c['title'])+'</div></div>'+
+                     '<div class="nt-note">'+e('虚构案例' if c.get('fiction') else origin(c))+'</div>')
                 st.button(a.STATE[row['phase']]+' · 查看' if row else '打开研读',on_click=_open,args=(route,code),
                           key=route+'arc_'+code,width='stretch',type='primary' if row and row['phase']=='asked' else 'secondary')
     if rows:
@@ -190,6 +191,15 @@ def _math(d,i):
         st.write(m['why'])
 
 
+def _glance(d,i):
+    m=d['case']['steps'][i]
+    w=d['work'][i][-1]
+    html('<div class="arc-sheet"><small>记录 '+('一','二')[i]+'　·　'+e(m['title'])+
+         '</small><b>'+e(w['reference'])+' = '+e(w['answer'])+' '+e(m['unit'])+'</b>'+e(m['why'])+'</div>')
+    with st.expander('查看记录'+('一','二')[i]+'与我的算式'):
+        _math(d,i)
+
+
 def _student_case(sid,code,r,route):
     c=r['data']['case'] if r else a.cases()[code]
     d=r['data'] if r else {}
@@ -197,15 +207,17 @@ def _student_case(sid,code,r,route):
     key=route+'arc'+code+('_'+str(r['id'])+'_'+str(r['revision']) if r else '_new')
     st.caption(code+'　/　'+INDEX[code][1]+'　/　'+origin(c))
     st.subheader(c['title'])
-    st.write(c['scene'])
+    if phase=='start':
+        st.write(c['scene'])
+    else:
+        with st.expander('回看问题背景'):
+            st.write(c['scene'])
     if d.get('assigned'):st.text('教师任务　'+d['assigned'])
     def advance(**f):
         _save(a.advance,sid,r['id'],r['revision'],phase,**f)
     if phase not in a.VISIBLE:
         point=list(a.STATE).index(phase)
         st.progress(point/6,text=f'{point+1} / 6　'+a.STATE[phase])
-    if phase=='start':
-        st.caption('这是研读前的想法。暂不判断也可以，请说清还想要什么证据。')
     if phase in ('first','second'):
         i=int(phase=='second')
         if i:
@@ -217,7 +229,7 @@ def _student_case(sid,code,r,route):
         with left:_table(m,i,c.get('fiction'))
         with right:
             st.markdown('**'+m['ask']+'**')
-            st.caption('用表内字母列式，系统代算。可用括号和 + − × ÷，求百分数时乘 100。')
+            st.caption('用字母列式。'+('求百分数时乘 100。' if m['unit']=='%' else ''))
             work=d['work'][i]
             if work:
                 w=work[0]
@@ -226,20 +238,22 @@ def _student_case(sid,code,r,route):
                           '算法不同':'取数一致，结果有差异。请检查运算顺序、方向和单位。',
                           '同数异式':'这批数刚好算出相同结果。换一个输入后结果分开了，检查算式是否保留了原来的关系。'}
                 st.warning(feedback[w['issue']]+' '+m['hint'])
-                st.caption('再试一次后会显示核对式，保留两次记录。不同的写法也可以在理由中解释。')
-            with st.form(key+'calc'):
-                formula=st.text_input('我的算式',value=work[0]['formula'] if work else '',max_chars=90,key=key+'input',placeholder='用 A、B 等字母表示对应的数据')
+                st.caption('再试一次。两次算式都会保留。')
+            formula=keypad(key,a.LETTERS[:len(m['data'])],work[0]['formula'] if work else '')
+            with st.form(key+'calc',border=False):
                 if st.form_submit_button('再次核对' if work else '核对我的算式',type='primary'):
-                    advance(formula=formula)
-            with st.expander('需要线索时再打开'):
-                st.write(m['hint'])
-                st.caption('比如 3 份资料共 B 张，求每份的平均张数可填 B/3。')
+                    if not formula.strip():st.warning('先点字母和符号，组成你的算式。')
+                    else:advance(formula=formula)
+            if not work:
+                with st.expander('看提示'):
+                    st.write(m['hint'])
+                    st.caption('例如，B 张图分成 3 份，平均每份用 B ÷ 3。')
         return
     if phase in ('interim','judge'):
-        if phase=='interim':_math(d,0)
+        if phase=='interim':_glance(d,0)
         else:
             for i,col in enumerate(st.columns(2)):
-                with col:_math(d,i)
+                with col:_glance(d,i)
         with st.expander('之前我怎样判断'):_trail(d)
     if phase in ('start','interim','judge'):
         with st.form(key+'position'):
@@ -247,12 +261,23 @@ def _student_case(sid,code,r,route):
             choice=st.radio(c['focus'],range(4),format_func=answers.__getitem__,index=None,key=key+'pos')
             if phase=='judge':
                 weight=st.radio('哪份记录对你最关键？',range(3),format_func=a.WEIGHTS.__getitem__,index=None,key=key+'weight')
-            reason=st.text_area({'start':'为什么这样想？','interim':'第一份记录支持你这样判断吗？写出依据。','judge':'比较两份记录，解释你改变或保留判断的理由。'}[phase],
-                                key=key+'reason',max_chars=500)
-            if phase=='judge':
-                scope=st.text_input('这两份记录仍不能说明什么？',key=key+'scope',max_chars=300)
+            if phase=='start':
+                reason=pick_note('你依据什么？',('生活经验','学过的知识','直觉','还想看数据'),
+                                 key+'reason','为什么这样想？',500,multiline=True)
+            elif phase=='interim':
+                reason=pick_note('第一份记录和这次判断吻合吗？',('支持','有矛盾','还看不出'),
+                                 key+'reason','第一份记录支持你这样判断吗？写出依据。',500,multiline=True)
+            else:
+                reason=st.text_area('比较两份记录，解释你改变或保留判断的理由。',key=key+'reason',max_chars=500,
+                                    placeholder='写一句，带上关键数字。')
+                scope=pick_note('还不能确定什么？',('换个样本是否一样','换个条件是否成立','是否有其他解释'),
+                                key+'scope','这两份记录仍不能说明什么？',300)
             if st.form_submit_button({'start':'保留初判，打开第一份记录','interim':'保留阶段解释，揭开第二份记录','judge':'保留判断，独立回答新问题'}[phase],type='primary'):
-                if phase=='start':_save(a.begin,sid,code,choice,reason)
+                if choice is None:st.warning('先选一种判断，也可以选「暂不判断」。')
+                elif not reason.strip():st.warning('请写一句你的理由。' if phase=='judge' else '请选择依据或自己写一句。')
+                elif phase=='judge' and weight is None:st.warning('选出对你最关键的记录。')
+                elif phase=='judge' and not scope:st.warning('请选择还有什么不能确定，或自己写一句。')
+                elif phase=='start':_save(a.begin,sid,code,choice,reason)
                 elif phase=='judge':advance(choice=choice,reason=reason,weight=weight,boundary=scope)
                 else:advance(choice=choice,reason=reason)
         return
@@ -262,7 +287,9 @@ def _student_case(sid,code,r,route):
             for i in (0,1):_math(d,i)
         with st.form(key+'transfer'):
             text=st.text_area('独立解释，提交后再看核对说明',max_chars=600,key=key+'response')
-            if st.form_submit_button('提交研读记录',type='primary'):advance(response=text)
+            if st.form_submit_button('提交研读记录',type='primary'):
+                if text.strip():advance(response=text)
+                else:st.warning('先写下你对新问题的解释。')
         return
     st.info(a.STATE[phase]+'　·　已交研读 #'+str(r['id']))
     if 'prompt' in d:
@@ -276,10 +303,11 @@ def _student_case(sid,code,r,route):
     if phase=='done':
         st.success('教师点评　'+d['tag'])
         st.text(d['comment'])
-    _trail(d)
-    st.markdown('**两份记录合起来能说到哪一步**')
+    st.markdown('**两份记录能说明什么？**')
     st.write(c['rationale'])
-    st.write(c['community'])
+    with st.expander('回看我的判断和讨论'):
+        _trail(d)
+        st.write(c['community'])
     with st.expander('回看计算、结论范围与独立作答'):_detail(d)
     if code in ('J63','J51') and d['case']==a.cases()[code]:
         with st.expander('图解未知记录　·　拖动滑块验证结论'):

@@ -235,36 +235,49 @@ def reading_plate(index,total,topic,title,text,artwork='scope',byline=''):
             f'<div class="rd-figure" aria-hidden="true">{image}</div></article>')
 
 
+# A one-line clue stays with the question. The original full account is available on demand.
+_CLUES={
+    'cell':'软木、植物和动物组织，观察哪几类更有说服力？',
+    'pasteur':'瓶内与空气相通，肉汤仍能保持澄清。',
+    'mendel':'F₁ 都是高茎，F₂ 又出现了矮茎。',
+    'morgan':'白眼在雌雄果蝇中出现的比例有差别。',
+    'dna':'研究者手里有衍射图和碱基含量两份材料。',
+    'avery':'同一份材料里有多种物质，哪一种起了作用？',
+    'photosynthesis':'若两组植物的光照和温度都不同，怎样解释差异？',
+    'hormone':'同一现象有两种解释，怎样辨别？',
+    'pcr':'读懂检测结果，先想想哪种情况会造成误判。',
+    'ecology':'研究者不能数遍整片林地，只能依靠抽样。',
+}
+
+
 def render_explorer(student,stage,navigate_to_ai):
     import streamlit as st
     from demo_store import add_story_attempt
-    from inquiry.interior import section, note
+    from inquiry.interior import note
     cases=available_cases(stage)
     ids=list(cases)
     suggested='mendel' if stage=='高中' else 'pasteur'
     slug=st.selectbox('选择科学发现专题',ids,
                      index=ids.index(suggested) if suggested in ids else 0,
-                     format_func=lambda k:cases[k]['title'],key=f'story_{student}_{stage}')
+                     format_func=lambda k:cases[k]['title'],key=f'story_{student}_{stage}',
+                     label_visibility='collapsed')
     item=cases[slug]
     art={'photosynthesis':'cutting','ecology':'fern','cell':'scope'}.get(slug,'journal')
-    reading_plate(ids.index(slug)+1,len(ids),item['module'],item['title'],item['driving'],
-                  art,item['scientist'])
-    st.html('<div class="rd-evidence">'+''.join(
-        f'<div><strong><i>{label}</i>{escape(title)}</strong>{escape(item[field])}</div>'
-        for label,title,field in [('01','研究起点','scene'),('02','关键实验与证据','evidence')])
-        +'</div>')
-    with st.expander('我能从中学到什么科学方法？',expanded=True):
-        st.write(item['reasoning'])
-    with st.expander('科学发展与社会的联系'):
-        st.write(item['social'])
-    section('03','轮到你判断证据','独立作答')
+    reading_plate(ids.index(slug)+1,len(ids),item['module'],item['q'],_CLUES[slug],art)
+    with st.expander('查看故事和证据'):
+        st.caption(item['scientist'])
+        st.write(item['driving'])
+        st.html('<div class="rd-evidence">'+''.join(
+            f'<div><strong><i>{label}</i>{escape(title)}</strong>{escape(item[field])}</div>'
+            for label,title,field in [('01','研究起点','scene'),('02','关键证据','evidence')])
+            +'</div>')
     with st.form(f'story_form_{student}_{slug}'):
-        st.write(item['q'])
-        chosen=st.radio('选择最合理的解释',item['options'],index=None,key=f'story_answer_{student}_{slug}')
+        chosen=st.radio('选择最合理的解释',item['options'],index=None,
+                        key=f'story_answer_{student}_{slug}',label_visibility='collapsed')
         submitted=st.form_submit_button('提交判断',type='primary')
     if submitted:
         if chosen is None:
-            st.warning('先选择一个观点，再提交。')
+            st.warning('选一个解释，再提交。')
         else:
             answer=assess_case(slug,item['options'].index(chosen))
             add_story_attempt(student,slug,item['title'],answer['correct'],answer['selected'])
@@ -272,10 +285,12 @@ def render_explorer(student,stage,navigate_to_ai):
             st.rerun()
     result=st.session_state.get(f'story_feedback_{student}_{slug}')
     if result:
-        if result['correct']:st.success('你的证据判断是合理的。')
-        else:st.warning('这个解释还有问题，再对照实验条件想一想。')
-        note('关键解释',result['feedback'])
-        if not result['correct']:note('更有力的解释',result['right'])
+        if result['correct']:st.success('判断正确。'+result['feedback'])
+        else:st.warning('再想一想。'+result['feedback'])
+    with st.expander('研究方法与易错点'):
+        if result and not result['correct']:note('更有力的解释',result['right'])
+        note('科学方法',item['reasoning'])
         note('容易混淆',item['misconception'])
-    st.button('继续问AI：关于这项发现我还有疑问',key=f'story_ai_{student}_{slug}',
-              on_click=navigate_to_ai,args=('AI学习助手',f'我正在学习「{item["title"]}」。请讲清楚研究者怎样通过证据得出结论，再回答我的问题。'))
+        note('与社会的联系',item['social'])
+    st.button('问 AI',key=f'story_ai_{student}_{slug}',on_click=navigate_to_ai,
+              args=('AI学习助手',f'我正在学习「{item["title"]}」。请讲清楚研究者怎样通过证据得出结论，再回答我的问题。'))

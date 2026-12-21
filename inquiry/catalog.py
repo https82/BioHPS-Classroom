@@ -62,7 +62,8 @@ class Lesson:
 
     @property
     def keywords(self):
-        return ' '.join((self.id, self.topic, self.title, self.question, self.explanation, ALIASES.get(self.id,''))).lower()
+        from .brief import SHORT
+        return ' '.join((self.id, self.topic, self.title, SHORT.get(self.id,''), self.question, self.explanation, ALIASES.get(self.id,''))).lower()
 
 ALIASES = {'J01':'显微镜 目镜 物镜', 'J03':'动植物细胞 玻片', 'J12':'光对鼠妇的影响',
            'J24':'绿叶在光下制造有机物 淀粉 氧气 二氧化碳 光合作用','H16':'孟德尔 分离定律 豌豆 测交 自交',

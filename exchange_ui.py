@@ -109,43 +109,58 @@ def render_student_exchange(student):
     pending=sum(len(t['answers'])<len(t['card']['question_ids']) for t in tasks)
     section('01','导师给我的学习任务',f'{pending} 项待完成' if tasks else '')
     if not tasks:note('还没有专题任务','请等待导师发布，或在下方导入任务卡。')
+    first_open=next((t['id'] for t in tasks if len(t['answers'])<len(t['card']['question_ids'])),None)
     for task in tasks:
         card=task['card']
-        done=len(task['answers']);total=len(card['question_ids'])
-        with st.expander(f'{_task_kind(task)} · {card["topic"]} · 已完成 {done}/{total}',expanded=done<total):
-            st.text(card['instructions'])
-            for qid in card['question_ids']:
-                q=BANK[qid];key=f'published_task_{student}_{task["id"]}_{qid}'
-                result=task['answers'].get(qid)
-                if result:
-                    q = result['question']
+        ids=card['question_ids']
+        done=len(task['answers']);total=len(ids)
+        stem=f'published_task_{student}_{task["id"]}_'
+        remaining=[qid for qid in ids if qid not in task['answers']]
+        with st.expander(f'{_task_kind(task)} · {card["topic"]} · 已完成 {done}/{total}',expanded=task['id']==first_open or st.session_state.get('exchange_just_saved')==stem):
+            if card['instructions']:
+                st.text(card['instructions'])
+            if remaining:
+                qid=remaining[0]
+                if len(remaining)>1:
+                    qid=st.selectbox('未答题',remaining,key=stem+'jump_'+str(done),
+                                     format_func=lambda v,ids=ids:f'第 {ids.index(v)+1} 题',label_visibility='collapsed')
+                q=BANK[qid];key=stem+qid
                 st.write(q['question'])
-                if result is None:
-                    # Shuffle display positions only. Answers are always saved under the canonical index.
-                    indices = list(range(len(q['options'])))
-                    random.Random(key).shuffle(indices)
-                    with st.form(key):
-                        answer=st.radio('选择答案',indices,format_func=lambda i,q=q:q['options'][i],
-                                        index=None,key=key+'_choice')
-                        reason = st.text_area('你为什么这样选？（选填）', max_chars=REASON_MAX,
-                            key=key+'_reason', placeholder='写下支持你判断的观察或推理，请勿填写个人信息。')
-                        submitted=st.form_submit_button('提交本题')
-                    if submitted:
-                        if answer is None:st.info('请先选择答案')
+                # Keep the saved option index independent of its display order.
+                indices=list(range(len(q['options'])))
+                random.Random(key).shuffle(indices)
+                with st.form(key):
+                    answer=st.radio('选择答案',indices,format_func=lambda i,q=q:q['options'][i],
+                                    index=None,key=key+'_choice',label_visibility='collapsed')
+                    with st.expander('补充理由（选填）'):
+                        reason=st.text_area('你为什么这样选？',max_chars=REASON_MAX,
+                            key=key+'_reason',placeholder='不填写个人信息')
+                    submitted=st.form_submit_button('提交本题',type='primary')
+                if submitted:
+                    if answer is None:
+                        st.info('请先选择答案')
+                    else:
+                        try:
+                            submit_task_answer(student,task['id'],qid,answer,reason)
+                        except ValueError as exc:
+                            st.warning(str(exc))
                         else:
-                            try:
-                                submit_task_answer(student,task['id'],qid,answer,reason)
-                            except ValueError as exc:
-                                st.warning(str(exc))
-                            else:
-                                st.rerun()
-                else:
-                    st.caption('我的选择：'+q['options'][result['answer_idx']])
-                    if result['reason']:
-                        st.text('我的理由　'+result['reason'])
-                    (st.success if result['correct'] else st.info)('回答正确' if result['correct'] else '请对照解析订正')
-                    st.write(q['explanation'])
-            st.caption('任务作答自动保存在自己的学习记录中，导师刷新后可查看。')
+                            st.session_state[stem+'last']=qid
+                            st.session_state['exchange_just_saved']=stem
+                            st.rerun()
+            if done:
+                last=st.session_state.get(stem+'last')
+                for qid in sorted(task['answers'],key=lambda v:(v!=last,ids.index(v))):
+                    result=task['answers'][qid]
+                    q=result['question']
+                    status='回答正确' if result['correct'] else '请对照解析订正'
+                    with st.expander(f'第 {ids.index(qid)+1} 题 · {status}',expanded=not remaining and qid==last):
+                        st.write(q['question'])
+                        st.caption('我的选择　'+q['options'][result['answer_idx']])
+                        if result['reason']:
+                            st.text('我的理由　'+result['reason'])
+                        st.write(q['explanation'])
+                st.caption('作答已保存，导师可查看。')
     with st.expander('导师任务与我的学情交接',expanded=False):
         st.caption('这里仅显示当前演示身份的学习记录。问AI、章节练习与科学探究仍可独立使用。')
         course=_selection('student_exchange_'+student)

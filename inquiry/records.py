@@ -223,7 +223,7 @@ def pool(row):
     return [str(t)+' · '+v+(' ｜ '+lab.unit+' '+str(lab.values[i]) if lab.values else '')
             for i,(t,v) in enumerate(lab.exhibits)]+row['data']['trials']
 
-def save_draft(student,ref,selected,choice,explanation,boundary):
+def save_draft(student,ref,selected,choice,explanation,boundary,picks=None):
     with database() as con:
         con.execute('BEGIN IMMEDIATE')
         row=_select(con,ref,_student(student))
@@ -234,6 +234,10 @@ def save_draft(student,ref,selected,choice,explanation,boundary):
             raise ValueError('最多暂存五条引用。')
         draft=dict(indices=indices,choice=None if choice is None else _option(choice),
                    explanation=_text(explanation,600,False),boundary=_text(boundary,360,False),saved=_now())
+        if picks is not None:
+            from .short_report import validate
+            validate(lessons()[row['lesson']],row,indices,picks,allow_empty=True)
+            draft['picks']=picks
         _save(con,row,1,draft=draft)
 
 def teacher_copy(rows,roster):
@@ -251,7 +255,7 @@ def teacher_copy(rows,roster):
         visible.append(dict(row,data=data))
     return visible
 
-def conclude(student,ref,selected,choice,explanation,boundary):
+def conclude(student,ref,selected,choice,explanation,boundary,picks=None):
     with database() as con:
         con.execute('BEGIN IMMEDIATE')
         row=_select(con,ref,_student(student))
@@ -261,6 +265,10 @@ def conclude(student,ref,selected,choice,explanation,boundary):
         if not 2<=len(indices)<=5:
             raise ValueError('选择 2 至 5 条不同证据进行比较。')
         evidence=[options[_option(x,len(options)-1)] for x in indices]
+        if picks is not None:
+            from .short_report import fields
+            explanation,boundary=fields(lab,row,indices,picks)
+            row['data']['picks']=picks
         row['data'].pop('draft',None)
         _save(con,row,2,final=lab.options[_option(choice)],post=choice,explanation=_text(explanation),
               boundary=_text(boundary,360),evidence=evidence,evidence_numbers=[i+1 for i in indices],submitted=_now())

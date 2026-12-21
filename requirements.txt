@@ -1,4 +1,4 @@
-# Classroom interface, paired observations and offline reports
+# Classroom interface, paired observations, tap-based and offline reports
 streamlit==1.66.1
 Pillow>=10,<14
 pandas>=2.2,<4

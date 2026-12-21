@@ -25,6 +25,8 @@ def html(s):
 def prepare():
     db.initialize()
     bench.install()
+    from pathlib import Path
+    st.html('<style>'+Path(__file__).with_name('focus.css').read_text(encoding='utf8')+'</style>')
     html('<style>'+CSS+'</style>')
     if 'ix_nonce' not in S: S.ix_nonce=secrets.token_hex(6)
 
@@ -57,14 +59,11 @@ def _run(fn,*args):
     st.rerun()
 
 def card(lab,route,status=''):
-    from .studio import cases
-    tags=[]
-    if lab.id in sources.SOURCES: tags.append('史料挑战')
-    if lab.id in cases(): tags.append('自主研究')
-    if not lab.page: tags.append('拓展')
+    from .brief import tile
     with st.container(key='ix_specimen_'+lab.id,height='stretch'):
-        st.html(specimen(lab,genre(lab),tags))
-        st.button(status or '开始探究　→',key=route+'card'+lab.id,on_click=jump,args=(route,lab.id),width='stretch')
+        st.html(tile(lab))
+        st.button(status or '开始　→',key=route+'card'+lab.id,on_click=jump,args=(route,lab.id),width='stretch')
+
 
 def _route(sid,stage):
     return 'ix_active_'+sid+'_'+stage
@@ -116,8 +115,8 @@ def student(sid,stage):
         from .studio_ui import directory
         return directory(stage,route,rows)
     if view==pages[0]:
-        cover('lab','今天想验证什么？',
-              f'{len(by_stage)} 项任务 · {sum(l.id in SPECS for l in by_stage)} 项可调模型 · 已交 {len(completed)} 项',
+        cover('lab','选个实验试试',
+              f'{len(by_stage)} 项实验　·　已交 {len(completed)} 项',
               stage+'生物 · 实验目录')
         from .archive import personal,STATE
         inbox=[r for r in personal(sid) if r['phase'] in ('start','asked') and lessons()[r['code']].stage==stage]
@@ -127,10 +126,6 @@ def student(sid,stage):
         tasks.lesson_queue(sid,rows,os.environ.get('BIOHPS_LOCAL_CLASS')=='1')
         from .bench_demo import invite
         invite(stage)
-        with st.expander('带回家练习　·　8 课 32 道离线巩固题'):
-            from .workbook import workbook
-            st.caption('下载后用浏览器打开，可独立练习并打印单题。文件不含班级数据，不会自动提交给老师。')
-            st.download_button('下载课后巩固本',workbook(),'BioHPS_Practice.html','text/html',key=route+'workbook')
     if view==pages[1]:
         cover('lab','我的任务与反馈','从上次的观察继续，查看教师追问和已交报告。',stage+'生物 · 探究记录')
         if not mine:
@@ -146,12 +141,17 @@ def student(sid,stage):
                     st.button('继续探究',key=route+'go'+str(r['id']),on_click=jump,args=(route,lab.id))
                 else:submitted(r,sid,route+'records')
         return
-    with st.container(key='lab_filters'):
-        left,right,kinds,modes=st.columns([1.35,1.15,.88,.88])
-    term=left.text_input('名称或编号',placeholder='例如 气孔、光合作用、H16',key=route+'query')
-    topic=right.selectbox('章节或主题',['全部主题']+list(dict.fromkeys(x.topic for x in by_stage)),key=route+'topic')
-    kind=kinds.selectbox('探究方式',['全部方式','观察','对照','建模','调查','评议'],key=route+'kind')
-    mode=modes.selectbox('活动材料',['全部材料','可调模型','资料评议','定量数据','仅基本目录','仅拓展','未交报告'],key=route+'material')
+    filtered=bool(S.get(route+'query') or S.get(route+'kind','全部方式')!='全部方式' or
+                  S.get(route+'topic','全部主题')!='全部主题' or S.get(route+'material','全部材料')!='全部材料')
+    with st.container(key='light_tools'):
+        search_box,turn=st.columns([2.4,1],vertical_alignment='top')
+    with search_box.expander('筛选中 · 点此修改' if filtered else '搜索与筛选'):
+        with st.container(key='lab_filters'):
+            left,right,kinds,modes=st.columns([1.35,1.15,.88,.88])
+        term=left.text_input('名称或编号',placeholder='例如 气孔、光合作用、H16',key=route+'query')
+        topic=right.selectbox('章节或主题',['全部主题']+list(dict.fromkeys(x.topic for x in by_stage)),key=route+'topic')
+        kind=kinds.selectbox('探究方式',['全部方式','观察','对照','建模','调查','评议'],key=route+'kind')
+        mode=modes.selectbox('活动材料',['全部材料','可调模型','资料评议','定量数据','仅基本目录','仅拓展','未交报告'],key=route+'material')
     labs=search(stage,term,'' if topic=='全部主题' else topic,'' if kind=='全部方式' else kind)
     labs=[l for l in labs if mode in ('全部材料',genre(l)) or (mode=='仅基本目录' and l.page) or (mode=='仅拓展' and not l.page)
           or (mode=='定量数据' and l.values) or (mode=='未交报告' and l.id not in completed)]
@@ -159,22 +159,29 @@ def student(sid,stage):
     if not term and mode=='全部材料' and topic=='全部主题' and kind=='全部方式':
         favorites=['J01','J21','J34','J24','J04','J46'] if stage=='初中' else ['H16','H07','H24','H15','H39','H06']
         labs.sort(key=lambda v:favorites.index(v.id) if v.id in favorites else 100)
+    if not labs:
+        st.info('没有匹配的实验，换个关键词或清除筛选。')
+    if filtered:
+        st.button('清除筛选　·　'+str(len(labs))+' 项结果',key=route+'clear_filter',
+                  on_click=S.update,args=({route+'query':'',route+'topic':'全部主题',route+'kind':'全部方式',route+'material':'全部材料'},))
     group=(len(labs)+5)//6
     signature=hashlib.sha256(','.join(l.id for l in labs).encode()).hexdigest()[:10]
-    with st.container(key='ix_pagination'):
-        brief,turn=st.columns([3,1],vertical_alignment='center')
     page=turn.selectbox('翻页',list(range(group)),format_func=lambda p:f'第 {p+1} / {group} 页',
                       key=route+'page'+signature,label_visibility='collapsed') if group>1 else 0
-    brief.html(f'<div class="ix-folio"><strong>课题索引</strong><span>{page*6+1} – {min(len(labs),page*6+6)}　/　{len(labs)} 项</span><small>每项可独立提交</small></div>')
     shown=labs[page*6:page*6+6]
     for i in range(0,len(shown),3):
         for col,lab in zip(st.columns(3),shown[i:i+3]):
             state=next((r['step'] for r in mine if r['lesson']==lab.id),None)
             with col:card(lab,route,('继续探究' if state==1 else '查看报告' if state is not None and state>=2 else ''))
-    with st.expander('直接按编号跳到任一实验'):
+    with st.expander('按编号查找'):
         code=st.selectbox('全部实验',[l.id for l in by_stage],format_func=lambda v:label(lessons()[v]),key=route+'locator')
         st.button('进入这一项',on_click=jump,args=(route,code),key=route+'jump')
         st.caption('基本目录按教育部教育技术与资源发展中心 2023 年版第七、十三部分编排。覆盖目录项目和部分教材拓展。线上任务不替代真实操作考核。')
+
+    with st.expander('带回家练习 · 离线下载'):
+        from .workbook import workbook
+        st.caption('下载后用浏览器打开，可独立练习并打印单题。文件不含班级数据，不会自动提交给老师。')
+        st.download_button('下载课后巩固本',workbook(),'BioHPS_Practice.html','text/html',key=route+'workbook')
 
 def _answer(lab,text,key,saved=None):
     order=option_order(2,S.ix_nonce+key)+[2]
@@ -187,11 +194,8 @@ def section(sid,lab,rows,route):
     submitted_before=bool(latest and latest['step']>=2 and S.get(k+'again')!=latest['id'])
     phase=3 if submitted_before else 2 if latest and latest['step']==1 else 1
     st.html(lesson_cover(lab,genre(lab),phase))
-    show_origin(lab)
-    from .archive import cases as readings
-    if lab.id in readings():
-        st.button('关联研读　·　'+readings()[lab.id]['title'],key=k+'_reading',on_click=S.update,
-                  args=({route:'',route+'view':'证据研读',route+'_arc':lab.id},))
+    if lab.archive:
+        st.caption('只评议材料，不做实物操作。')
     if submitted_before:
         submitted(latest,sid,k)
         st.button('再做一轮，保留原记录',on_click=jump,args=(k+'again',latest['id']),key=k+'next')
@@ -200,30 +204,68 @@ def section(sid,lab,rows,route):
     if latest and latest['step']<2 and latest['data'].get('instruction'):
         st.caption('教师任务');note(latest['data']['instruction'])
     if not latest or latest['step']!=1:
-        chapter('01','先独立判断','下一步 · 打开证据')
         tag=k+'new'+str(latest['id'] if latest else 'first')
         with st.form(tag):
-            left,right=st.columns([1.1,1])
-            with left:
-                guess=_answer(lab,'哪一种说法更有根据？',tag+'pre')
-            with right:
-                reason=st.text_area('你为什么这样想？',placeholder='暂时说不清也可以留空。不要填写姓名和联系方式。',max_chars=400,height=140,key=tag+'reason')
+            guess=_answer(lab,'哪一种说法更有根据？',tag+'pre')
+            with st.expander('写下理由（选填）'):
+                reason=st.text_area('你为什么这样想？',placeholder='不填写个人信息',max_chars=400,height=80,key=tag+'reason')
             start=st.form_submit_button('保留初判，打开证据',type='primary')
         if start:_run(db.predict,sid,lab.id,guess,reason)
+        with st.expander('课题与来源'):
+            show_origin(lab)
+            reading_link(lab,route,k)
         return
     r=latest
     k+='_'+str(r['id'])
     d=r['data']
-    with st.expander('回看已保存的初判'):
-        note(d['prediction']+'　｜　'+(d['reason'] or '尚未说明理由'))
     if lab.id in ('J46','H18'):
         from .moth_ui import panel
         if panel(r,sid,k):
             return
     from .studio_ui import notebook
-    if notebook(r,sid,k,route,_run):
+    if S.get(route+'_research')==lab.id and notebook(r,sid,k,route,_run):
         return
-    if lab.id in SPECS:device(lab,r,k,sid)
+    from .short_report import report
+    is_model=lab.id in SPECS
+    panes=(['动手试'] if is_model else [])+['看材料','交报告','拓展']
+    tabs=st.tabs(panes,key=k+'steps',on_change='rerun')
+    if is_model:
+        with tabs[0]:
+            device(lab,r,k,sid)
+            snaps=d.get('snapshots',[])
+            if len(snaps)>=2:
+                indices=[snap['number'] for snap in snaps[-2:]]
+                st.button('用最近两次观察写报告　→',type='primary',key=k+'from_live',on_click=to_report,
+                          args=(k,indices,r))
+            else:
+                st.button('去看材料　→',key=k+'to_cards',on_click=jump,args=(k+'steps','看材料'))
+    with tabs[-3]:
+        material=exhibits(lab,r,k,sid)
+    with tabs[-2]:
+        report(lab,r,k,sid,material,_answer,_run)
+    with tabs[-1]:
+        with st.expander('回看初判'):
+            note(d['prediction']+'　｜　'+(d['reason'] or '未写理由'))
+        if S.get(route+'_research')!=lab.id:
+            notebook(r,sid,k,route,_run)
+        extra(lab,r,k,sid)
+        reading_link(lab,route,route+'_'+lab.id)
+        show_origin(lab)
+
+
+def reading_link(lab,route,k):
+    from .archive import cases as readings
+    if lab.id in readings():
+        st.button('关联研读　·　'+readings()[lab.id]['title'],key=k+'_reading',on_click=S.update,
+                  args=({route:'',route+'view':'证据研读',route+'_arc':lab.id},))
+
+
+def to_report(k,numbers,r):
+    bench._include(k,numbers,len(db.pool(r)),r['data'].get('draft',{}).get('indices',[]))
+    S[k+'steps']='交报告'
+
+
+def extra(lab,r,k,sid):
     if lab.id in sources.SOURCES:
         if lab.id=='J01':
             from .optics_lab import render
@@ -240,35 +282,6 @@ def section(sid,lab,rows,route):
         answer=sources.render(lab.id,r,k)
         if answer is not None:
             _run(db.consult,sid,r['id'],answer)
-    material=exhibits(lab,r,k,sid)
-    chapter('03','用证据解释','提交前可以保存草稿')
-    if d.get('studio_draft'):
-        st.warning('还有未完成的自主研究。提交主报告后本轮将结束，未完成的研究不会交给教师。')
-    if d.get('studio'):
-        st.caption('提交时会附上完整研究过程。引用模型对照前，先检查它与本课主问题的关系。')
-    st.caption('选出 2 至 5 条能相互比较的记录。改变主意和保留原判断都可以，关键是说出依据。')
-    pool=db.pool(r)
-    draft=d.get('draft',{})
-    if draft:
-        st.caption('已保存个人草稿，尚未提交。切换设备或离开页面前请再次保存修改。')
-    bench.references(k,d.get('snapshots',[]),pool,draft.get('indices',[]),material,lab.id)
-    with st.container(key='ob_finish',border=True):
-        selected=st.multiselect('引用证据',list(range(len(pool))),default=None if k+'evidence' in S else draft.get('indices',[]),format_func=lambda i:bench.short_label(pool,i),key=k+'evidence',max_selections=5)
-        bench.preview(pool,selected)
-        choice=_answer(lab,'现在你怎样判断？',k+'post',draft.get('choice'))
-        explanation=st.text_area('引用上面的现象或数字，解释它们怎样支持你的判断。',value=draft.get('explanation',''),max_chars=600,key=k+'analysis')
-        boundary=st.text_input('这些证据还不能说明什么？',value=draft.get('boundary',''),max_chars=360,key=k+'limit')
-        with st.container(horizontal=True):
-            save=st.button('保存草稿，下次继续', key=k+'save')
-            send=st.button('提交探究报告',key=k+'send',type='primary')
-    if save:_run(db.save_draft,sid,r['id'],selected,choice,explanation,boundary)
-    if send:_run(db.conclude,sid,r['id'],selected,choice,explanation,boundary)
-
-def device(lab,r,k,sid):
-    chapter('02',SPECS[lab.id][0],'可调教学模型')
-    values=bench.instrument(lab.id,k,r['data'].get('snapshots',[]))
-    if values is not None:
-        _run(db.record_model,sid,r['id'],values)
     if lab.id=='H16':
         with st.expander('挑战　每次扩大样本都会更接近理论比例吗？'):
             st.write('选 Aa × aa、编号 55，从 16 株扩展到 64 株。比较高茎比例与 50% 的距离，再把它和许多轮的平均值对照。')
@@ -280,9 +293,15 @@ def device(lab,r,k,sid):
                 if st.button('记录多轮汇总',key=k+'aggregate'):
                     _run(db.observe,sid,r['id'],f'模拟汇总 · Aa × aa 由 16 扩至 64 株，1,000 轮中 {worse} 轮更远，两档平均偏差为 {stats[0]}、{stats[1]} 个百分点。')
 
+def device(lab,r,k,sid):
+    values=bench.instrument(lab.id,k,r['data'].get('snapshots',[]))
+    if values is not None:
+        _run(db.record_model,sid,r['id'],values)
+
+
 def exhibits(lab,r,k,sid):
-    chapter('02' if lab.id not in SPECS else '↔','对照证据','选择两份材料进行比较')
-    st.caption('以下是编写的教学情境、示意数据或理论值。没有使用真实学生或患者资料。')
+    from .brief import contrast
+    st.caption('教学材料　·　与模型分开读' if lab.id in SPECS else '教学材料')
     for i,(col,(name,value)) in enumerate(zip(st.columns(3),lab.exhibits)):
         with col:
             with st.container(key='ix_evidence_'+str(i),height='stretch'):
@@ -290,14 +309,11 @@ def exhibits(lab,r,k,sid):
                 if lab.values:st.caption(lab.unit+'　'+str(lab.values[i]))
     pairs=[(0,1),(0,2),(1,2)]
     selected=st.radio('挑两份材料并排检查',pairs,format_func=lambda p:f'材料 {p[0]+1} 与 {p[1]+1}',horizontal=True,key=k+'pair')
-    x,y=selected
-    if lab.values:
-        html(bars([(lab.exhibits[i][0],lab.values[i]) for i in selected],lab.unit))
-        a,b=lab.values[x],lab.values[y]
-        st.caption(f'两值相差 {abs(b-a):.5g}。先检查分母、单位和样本是否可比。百分率之差用百分点表示。')
-    else:
-        note('　↔　'.join(lab.exhibits[i][1] for i in selected))
-        st.caption('寻找一处共同点和一处不同点。如果缺少这组对照，你还能作出原来的判断吗？')
+    contrast(lab,selected)
+    with st.container(horizontal=True,key='light_take'):
+        st.button('用这两条写报告　→',type='primary',key=k+'take',on_click=to_report,
+                  args=(k,[i+1 for i in selected],r))
+        st.button('三条都用',key=k+'take_all',on_click=to_report,args=(k,[1,2,3],r))
     if lab.archive:
         claim,yes,no,why=CRITIQUES[lab.id]
         with st.container(border=True):
@@ -345,7 +361,7 @@ def show_report(r,teacher=False):
 def submitted(r,sid,k):
     d=r['data'];lab=lessons()[r['lesson']]
     key=k+'done'+str(r['id'])
-    st.caption('报告 #'+str(r['id'])+'　/　'+db.STATUS[r['step']])
+    st.caption('报告 #'+str(r['id'])+'　/　'+db.STATUS[r['step']]+('　·　点选' if d.get('picks') else ''))
     if r['step']==3:
         st.markdown('#### 老师的追问')
         note(d['prompt'])
@@ -364,7 +380,7 @@ def submitted(r,sid,k):
             practice_ui.student(r,sid,key,_run)
     if r['step']==4:st.success('已保存迁移回答，等待教师评价。')
     if r['step']==2:st.success('报告已交给教师，第一版判断和修订内容都已保留。')
-    with st.expander('对照原答和教学解释' if r['step']>=4 else '查看已交报告',expanded=r['step']==2 and k.endswith(lab.id)):
+    with st.expander('对照原答和教学解释' if r['step']>=4 else '查看已交报告'):
         show_report(r)
         if r['version']==lab.version and r['step'] in (2,3):
             st.caption('完成迁移回答后可查看教学参考。')
@@ -508,6 +524,8 @@ def review_panel(row,roster,k):
     ref=row['id']
     if row['step']==2:
         st.markdown('#### 复核理由并发出追问')
+        if d.get('picks'):
+            st.info('本次是点选报告。请用追问核对学生能否独立说明理由。')
         st.caption('题目选项与参考判断'+('一致' if d['post']==0 else '有差异' if d['post']==1 else '尚未形成明确判断')+'。请独立检查原话，选对不代表理解。')
         if not db.in_rehearsal():
             st.caption('修订判断　'+d['final'])
@@ -525,7 +543,7 @@ def review_panel(row,roster,k):
             study_pick=render(row,k)
         if len(d['explanation'].strip())<4:
             st.info('学生解释很短，请先追问。本次不请求模型。')
-        elif os.environ.get('BIOHPS_LOCAL_CLASS')!='1' and not lab.archive:
+        elif os.environ.get('BIOHPS_LOCAL_CLASS')!='1' and not lab.archive and not d.get('picks'):
             from service import call_ai, config_status
             from collaboration_store import reserve_request
             if config_status()['ready']:

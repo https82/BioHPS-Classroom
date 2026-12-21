@@ -238,9 +238,8 @@ def go_flagship(student,slug):
 
 
 def go_selected_knowledge(stage,book_code,section_id,term):
-    section=next(s for s in COURSE_PLAN['sections'] if s['section_id']==section_id)
     book=COURSE_PLAN['books'][book_code]
-    set_student_page('AI学习助手',deep_teaching_question(stage,book,section['section'],term))
+    set_student_page('AI学习助手',f'请举个例子讲讲《{book}》中“{term}”的含义。')
 
 
 def student_quick_actions(student,stage):
@@ -373,36 +372,43 @@ def student_course(stage,student):
                 read_resource(item)
 
     def search_box():
-        return st.text_input('搜索知识点',placeholder='例如光合作用、神经调节',
-                             key=f'knowledge_search_{student}_{stage}')
+        return st.text_input('搜索知识点',placeholder='按名称搜索（选填）',
+                             key=f'knowledge_search_{student}_{stage}',label_visibility='collapsed')
+
+    def short_lead(text):
+        if not text or len(text)<=88:
+            return text or ''
+        first,stop,rest=text.partition('。')
+        return first+stop if stop else text
 
     if stage=='高中':
         codes=books(COURSE_PLAN)
         cover('course','教材选读',f'{len(codes)} 册教材　·　{len(COURSE_PLAN["sections"])} 个小节',
               stage+'生物　 /　 课程学习')
         with st.container(key='reading_entry'):
-            mode,query=st.columns([1,1.1],vertical_alignment='center')
-            with mode:
-                view=st.radio('学习入口',['按教材找知识','精讲课'],key=f'course_kind_{student}',
-                              horizontal=True,label_visibility='collapsed')
-            with query:
-                lookup=search_box()
+            view=st.radio('学习入口',['按教材找知识','精讲课'],key=f'course_kind_{student}',
+                          horizontal=True,label_visibility='collapsed')
+        with st.expander('搜索知识点'):
+            lookup=search_box()
     else:
         junior=[c for c in CARDS if c.get('grade','初中')==stage]
         cover('course','主题选读',f'{len(THEMES)} 个主题　·　{len(junior)} 个知识点',
               stage+'生物　 /　 课程学习')
-        with st.container(key='reading_pick'):
-            one,two,three=st.columns([1,1.08,1.18],vertical_alignment='bottom')
-            with one:
-                theme=st.selectbox('学习主题',THEMES,key=f'course_theme_{stage}')
-            by_id={c['id']:c for c in junior if c['theme']==theme}
-            with two:
-                if by_id:
-                    cid=st.selectbox('选择知识点',list(by_id),format_func=lambda x:by_id[x]['title'],
-                                     key=f'course_card_{stage}_{theme}')
-            with three:
+        with st.expander('换主题 · 选知识点 · 搜索'):
+            with st.container(key='reading_pick'):
+                one,two=st.columns(2,vertical_alignment='bottom')
+                with one:
+                    theme=st.selectbox('学习主题',THEMES,key=f'course_theme_{stage}')
+                by_id={c['id']:c for c in junior if c['theme']==theme}
+                with two:
+                    if by_id:
+                        card_key=f'course_card_{stage}_{theme}'
+                        cid=st.selectbox('选择知识点',list(by_id),format_func=lambda x:by_id[x]['title'],
+                                         key=card_key)
                 lookup=search_box()
     if lookup.strip():
+        st.button('清除搜索　×',key=f'clear_lookup_{student}_{stage}',on_click=st.session_state.update,
+                  args=({f'knowledge_search_{student}_{stage}':'','db_top_search':'','db_last_search':''},))
         found=search_resources(lookup,stage=stage,limit=6)
         if found:
             section('§','相关学习资料',f'显示 {len(found)} 条')
@@ -410,7 +416,7 @@ def student_course(stage,student):
                 with st.expander(item['scope']+' · '+item['title']):
                     read_resource(item)
         else:
-            st.caption('没找到完全对应的知识点，你也可以使用AI学习助手自由提问。')
+            st.caption('没找到相关资料，试试短一点的关键词。')
     if stage=='高中':
         if view=='精讲课':
             render_flagship(student)
@@ -419,7 +425,7 @@ def student_course(stage,student):
                       args=('AI学习助手', '我正在学习高中生物的孟德尔分离定律和减数分裂。请根据我的下一步提问耐心讲解，先问我具体哪里不理解。'))
             return
         # The five-book plan is a navigation MAP, not 854 fully written lectures.
-        with st.container(key='reading_pick'):
+        with st.expander('换教材 · 选章节'),st.container(key='reading_pick'):
             one,two,three=st.columns([.95,1.16,1.35],vertical_alignment='bottom')
             with one:
                 book_code=st.selectbox('选择教材', [x[0] for x in codes],
@@ -434,32 +440,30 @@ def student_course(stage,student):
         sec=next(x for x in sects if x['section_id']==sid)
         core=get_section_core(sid)
         art={'B2':'dianthus','X2':'fern','X3':'orchard'}.get(book_code,'scope')
-        reading_plate(sects.index(sec)+1,len(sects),ch,sec['section'],core or '',art)
-        if sid=='B1-S01':
-            render_cell_lesson(student)
+        reading_plate(sects.index(sec)+1,len(sects),ch,sec['section'],short_lead(core),art)
+        atoms=terms(COURSE_PLAN,sid)
+        term=st.selectbox('本节知识点',atoms,key=f'term_{student}_{sid}')
         if sid in ('B2-S01','B2-S03'):
             slug={'B2-S01':'mendel','B2-S03':'meiosis'}[sid]
-            st.write('这节课可以跟着科学家做实验，一步步理解原理。')
-            st.button('进入本节完整精讲',type='primary',key=f'go_flag_{student}_{sid}',
+            st.button('进入本节精讲',type='primary',key=f'go_flag_{student}_{sid}',
                       on_click=go_flagship,args=(student,slug))
-        atoms=terms(COURSE_PLAN,sid)
-        section('§','本节知识路线',f'{len(atoms)} 个知识点')
-        term=st.selectbox('我想深入学习',atoms,key=f'term_{student}_{sid}')
-        st.html('<div class="rd-route">'+''.join(
-            '<span'+(' class="current"' if t==term else '')+f'><i>{i:02d}</i>{esc(t)}</span>'
-            for i,t in enumerate(atoms,1))+'</div>')
-        matched=matching_cards(CARDS,book_code,term)
-        resources=by_selected_term(sid,term)
-        if resources:
-            resource_pages(resources,'我想学习',f'resource_kind_{student}_{sid}_{term}',
-                           [('理解脉络',core)])
-        elif matched:
-            for c in matched[:1]:
-                st.write(c['summary'])
-        else:
-            st.write('围绕这个知识点，可以先观察现象、理解概念，再联系本节相关知识。')
-        st.button('让AI系统讲解这个知识点',type='primary',key=f'deep_{student}_{sid}_{term}',
+        st.button('请 AI 举例',type='primary',key=f'deep_{student}_{sid}_{term}',
                   on_click=go_selected_knowledge,args=(stage,book_code,sid,term))
+        with st.expander('展开讲解　·　'+term):
+            if core and core!=short_lead(core):
+                st.write(core)
+            matched=matching_cards(CARDS,book_code,term)
+            resources=by_selected_term(sid,term)
+            if resources:
+                resource_pages(resources,'学习重点',f'resource_kind_{student}_{sid}_{term}',
+                               [('理解脉络',core)])
+            elif matched:
+                st.write(matched[0]['summary'])
+            else:
+                st.write('可参考本节概览。')
+        if sid=='B1-S01':
+            with st.expander('细胞学说　·　分步精讲与练习'):
+                render_cell_lesson(student)
         with st.expander('查看科学发现与探究线索'):
             relevant=[h for h in COURSE_PLAN['hps'] if h.get('book_code')==book_code and
                       (h.get('linked_section') in sec['section'] or sec['section'] in h.get('linked_section',''))]
@@ -472,24 +476,55 @@ def student_course(stage,student):
     c=by_id[cid]
     art={'生物的多样性':'butterfly','生物与环境':'fern','植物的生活':'cutting',
          '遗传与进化':'dianthus','生物学与社会·跨学科实践':'orchard'}.get(theme,'scope')
-    reading_plate(list(by_id).index(cid)+1,len(by_id),theme,c['title'],c['summary'],art)
+    position=list(by_id).index(cid)
+    reading_plate(position+1,len(by_id),theme,c['title'],short_lead(c['summary']),art)
+    exact=next((q for q in BANK.values() if q['grade']==stage and q['card_id']==cid),None)
+    target=exact or next((q for q in BANK.values() if q['grade']==stage and q['chapter']==theme),None)
+    with st.container(horizontal=True,key='reading_shortcuts'):
+        st.button('查看相关练习' if exact else '练习本主题' if target else '进入章节练习',
+                  type='primary',key=f'jr_quiz_{student}_{cid}',on_click=open_practice,
+                  args=(student,target))
+        st.button('请 AI 举例',key=f'jr_deep_{student}_{cid}',on_click=set_student_page,
+                  args=('AI学习助手',f'请举个例子讲讲“{c["title"]}”。'))
+        if len(by_id)>1:
+            following=list(by_id)[(position+1)%len(by_id)]
+            st.button('下一课　→' if position+1<len(by_id) else '回到第一课',key=f'jr_next_{student}_{cid}',
+                      on_click=st.session_state.update,args=({card_key:following},))
     resources=by_junior_card(cid)
-    if resources:
-        resource_pages(resources,'学习重点',f'junior_kind_{student}_{cid}',[('核心解释',c['summary'])])
+    if resources or short_lead(c['summary'])!=c['summary'] or c.get('guide_question'):
+        with st.expander('展开讲解与思考题'):
+            if c['summary']!=short_lead(c['summary']):
+                st.write(c['summary'])
+            if resources:
+                resource_pages(resources,'学习重点',f'junior_kind_{student}_{cid}',[('核心解释',c['summary'])])
+            if c.get('guide_question'):note('再思考',c['guide_question'])
     if theme in THEME_INTRO:
         with st.expander('主题导学　·　'+theme):
             st.write(THEME_INTRO[theme])
-    if c.get('guide_question'):note('再思考',c['guide_question'])
-    left,right=st.columns(2)
-    with left:
-        st.button('让AI详细讲解并举例',type='primary',key=f'jr_deep_{student}_{cid}',width='stretch',
-                  on_click=set_student_page,args=('AI学习助手',deep_teaching_question(stage,theme,theme,c['title'])))
-    with right:
-        exact=next((q for q in BANK.values() if q['grade']==stage and q['card_id']==cid),None)
-        target=exact or next((q for q in BANK.values() if q['grade']==stage and q['chapter']==theme),None)
-        st.button('查看相关练习' if exact else '练习本主题' if target else '进入章节练习',
-                  key=f'jr_quiz_{student}_{cid}',on_click=open_practice,
-                  args=(student,target),width='stretch')
+
+
+def _show_turn(entry,compact=False):
+    with st.chat_message(entry['role'],avatar=':material/eco:' if entry['role']=='assistant' else ':material/person:'):
+        content=entry['content']
+        # Preserve complete paragraphs, including qualifiers. Never crop a formula mid-line.
+        if compact and entry.get('origin')=='offline' and len(content)>155 and '\n\n' in content:
+            paragraphs=content.split('\n\n')
+            cut=2 if paragraphs[0].startswith('#') else 1
+            if len(paragraphs)>cut:
+                st.markdown('\n\n'.join(paragraphs[:cut]))
+                with st.expander('更多资料与思考题'):
+                    st.markdown('\n\n'.join(paragraphs[cut:]))
+            else:
+                st.markdown(content)
+        else:
+            st.markdown(content)
+        if entry['role']=='assistant':
+            if entry.get('origin')=='online':
+                st.caption(f'{entry.get("provider") or provider_name()} · {entry.get("model") or "在线模型"}')
+            elif entry.get('origin')=='offline':
+                st.caption('本地课程资料 · 未调用在线模型')
+            else:
+                st.caption('历史回答 · 来源未记录')
 
 
 def student_ask(student,stage):
@@ -499,15 +534,15 @@ def student_ask(student,stage):
     key=f'ai_chat_{student}_{stage}'
     if key not in st.session_state:st.session_state[key]=[]
     messages=st.session_state[key]
-    interior.cover('ask', '今天想弄懂什么？' if not messages else '接着上一个问题',
-                   '说说你的猜想，也可以让我举例。' if not messages else '可以追问依据、换个例子，或试着自己解释。',
-                   stage+'生物　 /　 AI 学习助手')
+    interior.cover('ask','今天想弄懂什么？' if not messages else '接着上一个问题',
+                   '点一个问题，或自己问。' if not messages else '可以换个例子继续想。',stage+'生物　 /　 AI 学习助手')
     if configured and st.session_state.get(status_key):
-        st.warning('上一次在线 AI 调用失败，已使用本地课程资料。'+st.session_state[status_key])
+        st.warning('上次回答改用本地资料。'+st.session_state[status_key])
+    ready='在线提问 · '+provider_name() if configured else '本地课程资料'
+    st.caption(ready+'　·　提问会保存到共享档案，勿填个人信息。')
     if not messages:
-        interior.section('01','从一个问题开始','选择示例，或直接输入自己的问题')
-        prompts=('孟德尔为什么要进行测交实验？','减数第一次分裂与第二次分裂有什么不同？',
-                 '光合作用的科学家是怎样一步步发现规律的？') if stage=='高中' else (
+        prompts=('孟德尔为什么要进行测交实验？','两次减数分裂有什么不同？',
+                 '光合作用是怎么发现的？') if stage=='高中' else (
                  '鲸为什么不是鱼？','细胞和组织有什么区别？','怎么设计种子萌发的对照实验？')
         for idx,(col,q) in enumerate(zip(st.columns(3,gap='small'),prompts)):
             with col, st.container(key='ink_card_'+str(idx)):
@@ -515,31 +550,26 @@ def student_ask(student,stage):
                 st.button(q,key=f'ai_sample_{student}_{stage}_{idx}',width='stretch',
                           on_click=set_student_page,args=('AI学习助手',q))
     else:
-        interior.section('01', '对话记录', f'本次 {sum(m["role"]=="user" for m in messages)} 个问题')
-    for entry in messages:
-        with st.chat_message('assistant' if entry['role']=='assistant' else 'user',
-                             avatar=':material/eco:' if entry['role']=='assistant' else ':material/person:'):
-            st.markdown(entry['content'])
-            if entry['role']=='assistant':
-                # The source is based on the actual API response, not merely a configured key.
-                if entry.get('origin')=='online':
-                    model_name=entry.get('model') or '在线模型'
-                    st.caption(f'本条回答：{entry.get("provider") or provider_name()}（{model_name}）')
-                elif entry.get('origin')=='offline':
-                    st.caption('本条回答：本地课程资料（未调用在线模型）')
-                else:
-                    st.caption('历史回答：未记录来源')
+        if len(messages)>2:
+            with st.expander(f'之前的对话　·　{len(messages[:-2])//2} 轮'):
+                for entry in messages[:-2]:
+                    _show_turn(entry)
+        for entry in messages[-2:]:
+            _show_turn(entry,compact=True)
+        with st.container(horizontal=True,key='ink_follow'):
+            if configured:
+                for i,(label,prompt) in enumerate((('换个例子','请换一个生活中的例子，简短解释上个问题。'),
+                                                    ('考考我','请围绕刚才的知识点出一道短题，先不要告诉我答案。'))):
+                    st.button(label,key=f'ink_follow_{student}_{stage}_{i}',
+                              on_click=set_student_page,args=('AI学习助手',prompt))
+            if st.button('清空当前对话',key=f'clear_chat_{student}_{stage}'):
+                st.session_state[key]=[]
+                st.session_state.pop(status_key,None)
+                st.session_state.pop(f'last_course_context_{student}_{stage}',None)
+                st.rerun()
     pending=st.session_state.pop('pending_ai_question',None)
     with st.container(key='ink_compose'):
-        ready='已配置 '+provider_name()+'，请以每条回答标注的来源为准。' if configured else 'DeepSeek 暂未配置或配置无效，当前使用本地课程资料。'
-        st.html('<div class="ink-status"><b>你的问题</b><span>'+esc(ready)+'</span></div>')
-        incoming=st.chat_input('继续追问，或用自己的话说说你的理解…' if messages else '输入想问的生物学问题…',key=f'chat_input_{student}_{stage}')
-        st.caption('提问会保存在共享演示档案中，请勿输入姓名或个人信息。')
-    if messages and st.button('清空当前对话',key=f'clear_chat_{student}_{stage}'):
-        st.session_state[key]=[]
-        st.session_state.pop(status_key,None)
-        st.session_state.pop(f'last_course_context_{student}_{stage}',None)
-        st.rerun()
+        incoming=st.chat_input('继续提问…' if messages else '也可以自己提问…',key=f'chat_input_{student}_{stage}')
     question=(pending or incoming or '').strip()
     if not question:return
     if len(question)<2:
@@ -570,7 +600,9 @@ def student_ask(student,stage):
             from collaboration_store import reserve_request
             if reserve_request(student,'student_question'):
                 with st.spinner('正在结合课程资料思考…'):
-                    result=call_ai(make_course_messages(question,grounding,'知识理解',stage,history=prev_history))
+                    request=make_course_messages(question,grounding,'知识理解',stage,history=prev_history)
+                    request[0]['content']+='\n默认用两三句短话说明，保留必要条件和不确定之处。学生要求展开时再详细解释。'
+                    result=call_ai(request)
             else:result={'ok':False,'error':'当前学习身份本小时的在线提问额度已用完，可继续浏览课程和练习。'}
         except Exception:
             result={'ok':False,'error':'调用遇到异常，请检查模型服务或网络设置'}
@@ -613,8 +645,8 @@ def open_practice(student, target=None):
 
 
 def student_quiz(student,stage):
-    interior.cover('quiz','检验你的理解','先作答，再看解析。错题会收进学习档案。',stage+'生物　 /　 章节练习')
-    with st.container(key='quiz_filters'):
+    heading=st.container()
+    with st.expander('换章节 · 选知识点'),st.container(key='quiz_filters'):
         mode=st.radio('选择练习', ['基础与理解','HPS科学探究','全部'] if stage=='高中' else ['基础与理解','全部'],
                       horizontal=True,key=f'q_mode_{student}_{stage}',label_visibility='collapsed')
         pool=[q for q in BANK.values() if q['grade']==stage and (mode=='全部' or q['type']==mode)]
@@ -628,6 +660,8 @@ def student_quiz(student,stage):
         topics=sorted(set(q['topic'] for q in pool))
         topic=second.selectbox('学习知识点',topics,key=f'q_topic_{student}_{stage}_{mode}_{chapter}')
         pool=[q for q in pool if q['topic']==topic]
+    with heading:
+        interior.cover('quiz',topic,chapter,stage+'生物　 /　 章节练习')
     scope=f'{student}|{stage}|{mode}|{chapter}|{topic}'
     if st.session_state.get('q_scope')!=scope:
         st.session_state.q_scope=scope
@@ -654,12 +688,11 @@ def student_quiz(student,stage):
     feedback=st.session_state.get(f'quiz_feedback_{student}_{q["id"]}')
     if feedback:
         if feedback['correct']:
-            st.success('本题答对了。请继续说明为什么正确，才能证明自己真正理解。')
+            st.success('答对了！')
         else:
-            st.error('这次没有选对。它已经进入你的错题记录。')
-            st.write('**正确答案：** '+q['options'][q['answer']])
-            st.caption('可巩固知识点　'+card_title(q['card_id']))
-        interior.note('解析',q['explanation'])
+            st.info('再看一看。正确答案是「'+q['options'][q['answer']]+'」。')
+        with st.expander('查看解析',expanded=not feedback['correct']):
+            interior.note('解析',q['explanation'])
         st.button('做下一题',type='primary',on_click=next_quiz,args=(len(pool),),key=f'next_{student}_{q["id"]}')
 
 
@@ -705,7 +738,7 @@ def student_lab(student):
 
 def student_hps(student,stage):
     from inquiry.interior import cover
-    cover('hps','科学发现手记','跟随科学家的研究，判断证据能解释什么。',stage+'生物　 /　 科学探究')
+    cover('hps','科学发现手记','看证据，猜结论。',stage+'生物　 /　 科学探究')
     choices=['科学家与发现故事','豌豆杂交与测交','减数分裂推演','动手做对照实验'] if stage=='高中' else ['科学家与发现故事','动手做对照实验']
     with st.container(key='reading_nav'):
         options,shortcut=st.columns([4.6,1.1],vertical_alignment='center')
@@ -738,33 +771,35 @@ def student_record(student):
     db.initialize()
     reports=db.reports(student)
     days=weekly_activity(info['questions'],info['attempts'],labs+tasks.learner_events(reports),deep,stories)
-    cover('record','我的学习档案','回看练习，找出值得再想的问题。',DEMO_STUDENTS[student]['label']+'　/　学习记录')
-    record_chart(days,info)
-    mentor,review,inquiry=st.tabs(['导师任务','复习清单','探究记录'],key='fc_record_tabs_'+student)
+    from collaboration_store import student_tasks
+    pending=any(len(t['answers'])<len(t['card']['question_ids']) for t in student_tasks(student))
+    review_count=sum(info['needs_review'].values())
+    caption=f'{review_count} 道题待订正' if review_count else '有新的导师任务' if pending else '从一道题或一次观察开始'
+    cover('record','我的学习档案',caption,DEMO_STUDENTS[student]['label']+'　/　学习记录')
+    mentor,review,inquiry=st.tabs(['导师任务','复习清单','探究记录'],default='导师任务' if pending else '复习清单',key='fc_record_tabs_'+student)
     with mentor:
         render_student_exchange(student)
     with review:
-        section('01','建议复习','按每道题的最近一次作答统计')
+        if info['answered']:section('01','建议复习','按最近一次作答统计')
         if info['needs_review']:
             for topic,num in info['needs_review'].most_common(6):
-                note(topic,f'有 {num} 道题上次没有答对。回看这个知识点，再换一道题试试。')
+                note(topic,f'{num} 道待订正')
         elif info['answered']:
-            note('已回顾','最近的练习中没有待订正的题。可以换个知识点再练习。')
-        else:
-            note('从第一题开始','完成章节练习后，需要复习的知识点会出现在这里。')
+            note('已回顾','目前没有待订正的题。')
+
         priority=next(iter(info['needs_review'].most_common(1)),None)
         target=next((BANK[r['question_id']] for r in info['attempts']
                      if priority and r['topic']==priority[0] and r['question_id'] in BANK),None)
         st.button('复习「'+target['topic']+'」　→' if target else '进入章节练习　→',
                   key='fc_drill_'+student,on_click=open_practice,args=(student,target))
-        with st.expander('查看最近练习'):
-            if info['attempts']:
+        if info['attempts']:
+            with st.expander('查看最近练习'):
                 activity_list([(r['topic'],r['question_id'],'答对' if r['correct'] else '待订正',r['correct'])
                                for r in info['attempts'][:20]])
-            else:st.caption('暂无答题记录。')
+
     with inquiry:
         if not any((reports,deep,stories,labs)):
-            note('还没有探究记录','完成实验、判断科学史证据或比较两组条件后，可以在这里回看。')
+            st.caption('还没有探究记录。')
         personal_summary(student)
         if deep:
             note('科学探究学习记录',f'已记录 {len(deep)} 次实验操作与证据判断。')
@@ -776,6 +811,9 @@ def student_record(student):
             activity_list([(r['kind'],f'改变 {r["changed_count"]} 个条件','控制合理' if r['controlled'] else '再看变量',r['controlled'])
                            for r in labs[:5]])
         st.button('进入实验中心　→',key='fc_inquiry_'+student,on_click=set_student_page,args=('实验中心',))
+    if info['questions'] or info['attempts'] or any(day['count'] for day in days):
+        with st.expander('七日活动与近期记录'):
+            record_chart(days,info)
 
 
 
